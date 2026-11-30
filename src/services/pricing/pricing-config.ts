@@ -12,7 +12,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: false,
-    pricingNote: 'Официальный публичный тариф не подтверждён — задайте цены вручную в настройках.',
+    pricingNote: 'Тариф требует ручной настройки пользователем (см. developers.openai.com/api/docs/pricing).',
   },
   {
     id: 'gemini-4-hydrogen',
@@ -23,7 +23,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: false,
-    pricingNote: 'Официальный публичный тариф не подтверждён — задайте цены вручную в настройках.',
+    pricingNote: 'Тариф требует ручной настройки пользователем.',
   },
 ];
 

@@ -1,49 +1,69 @@
-import { ProviderType, WidgetMetrics } from '../types/widget';
+import { ChatGPTAdapter } from '../adapters/chatgpt-adapter';
+import { SiteAdapter } from '../adapters/types';
+import { evaluateConversation } from '../services/messages/message-service';
+import {
+  DEFAULT_MODELS,
+  getModelsByProvider,
+  resolveModelPricing,
+} from '../services/pricing/pricing-config';
+import { ConversationObserver } from './observer';
 import { WidgetController } from './widget-mount';
 
-function detectProvider(hostname: string): ProviderType | null {
-  if (hostname.includes('chatgpt.com')) return 'ChatGPT';
-  if (hostname.includes('gemini.google.com')) return 'Gemini';
-  return null;
-}
+const ADAPTERS: SiteAdapter[] = [
+  new ChatGPTAdapter(),
+];
 
 function init() {
-  const provider = detectProvider(window.location.hostname);
-  if (!provider) return;
+  const adapter = ADAPTERS.find((item) =>
+    item.canHandle(window.location.hostname)
+  );
+  if (!adapter) return;
 
-  const mockMetrics: WidgetMetrics = {
-    provider,
-    selectedModelId: provider === 'ChatGPT' ? 'gpt-6' : 'gemini-4-hydrogen',
-    availableModels: [
-      {
-        id: 'gpt-6',
-        name: 'OpenAI GPT-6',
-        provider: 'ChatGPT',
-        isConfigured: false,
-      },
-      {
-        id: 'gemini-4-hydrogen',
-        name: 'Google Gemini 4 Hydrogen',
-        provider: 'Gemini',
-        isConfigured: false,
-      },
-    ],
-    inputTokens: 0,
-    outputTokens: 0,
-    totalTokens: 0,
-    userMessages: 0,
-    aiResponses: 0,
-    inputCostEur: 0,
-    outputCostEur: 0,
-    totalCostEur: 0,
-  };
+  const providerModels = getModelsByProvider(DEFAULT_MODELS, adapter.provider);
+  let selectedModelId = providerModels[0]?.id ?? DEFAULT_MODELS[0].id;
 
-  const widget = new WidgetController(mockMetrics, (nextModelId) => {
-    mockMetrics.selectedModelId = nextModelId;
-    widget.update({ ...mockMetrics });
+  const initialSnapshot = adapter.parseConversation(
+    document,
+    new URL(window.location.href)
+  );
+
+  const initialPricing = resolveModelPricing(
+    providerModels,
+    selectedModelId,
+    adapter.provider
+  );
+
+  const initialEvaluated = evaluateConversation(
+    initialSnapshot,
+    initialPricing,
+    providerModels
+  );
+
+  const widget = new WidgetController(initialEvaluated.metrics, (nextModelId) => {
+    selectedModelId = nextModelId;
+    observer.forceEvaluate();
   });
 
-  window.addEventListener('beforeunload', () => widget.destroy());
+  const observer = new ConversationObserver({
+    adapter,
+    debounceMs: 550,
+    onSnapshotReady: (snapshot) => {
+      const pricing = resolveModelPricing(
+        providerModels,
+        selectedModelId,
+        adapter.provider
+      );
+      const evaluated = evaluateConversation(snapshot, pricing, providerModels);
+      widget.update(evaluated.metrics);
+    },
+  });
+
+  observer.start();
+
+  window.addEventListener('beforeunload', () => {
+    observer.stop();
+    widget.destroy();
+  });
 }
 
 init();

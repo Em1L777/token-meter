@@ -1,0 +1,81 @@
+import { ConversationSnapshot, ParsedMessage } from '../../types/message';
+import { ModelPricing } from '../../types/pricing';
+import { WidgetMetrics } from '../../types/widget';
+import { calculateTokenCost } from '../pricing/pricing-engine';
+import { countMessageTokens } from '../tokenizer/token-counter';
+
+export interface EvaluatedConversation {
+  snapshot: ConversationSnapshot;
+  enrichedMessages: ParsedMessage[];
+  metrics: WidgetMetrics;
+}
+
+export function evaluateConversation(
+  snapshot: ConversationSnapshot,
+  selectedPricing: ModelPricing,
+  availableModels: ModelPricing[]
+): EvaluatedConversation {
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let userMessages = 0;
+  let aiResponses = 0;
+
+  const enrichedMessages: ParsedMessage[] = snapshot.messages.map((msg) => {
+    const { totalTokens } = countMessageTokens({
+      text: msg.text,
+      attachmentCount: msg.attachmentCount,
+    });
+
+    if (msg.role === 'user') {
+      inputTokens += totalTokens;
+      userMessages += 1;
+    } else {
+      outputTokens += totalTokens;
+      aiResponses += 1;
+    }
+
+    return {
+      ...msg,
+      tokenCount: totalTokens,
+    };
+  });
+
+  const cost = calculateTokenCost({
+    inputTokens,
+    outputTokens,
+    pricing: selectedPricing,
+  });
+
+  let domWarning: string | null = null;
+  if (snapshot.domHealth === 'degraded') {
+    domWarning = 'Не удалось распознать сообщения — возможно, изменилась структура DOM.';
+  } else if (!selectedPricing.isConfigured) {
+    domWarning = `Тариф для ${selectedPricing.modelName} не настроен (€0.00).`;
+  }
+
+  const metrics: WidgetMetrics = {
+    provider: snapshot.provider,
+    selectedModelId: selectedPricing.id,
+    availableModels: availableModels.map((m) => ({
+      id: m.id,
+      name: m.modelName,
+      provider: m.provider,
+      isConfigured: m.isConfigured,
+    })),
+    inputTokens,
+    outputTokens,
+    totalTokens: inputTokens + outputTokens,
+    userMessages,
+    aiResponses,
+    inputCostEur: cost.inputCostEur,
+    outputCostEur: cost.outputCostEur,
+    totalCostEur: cost.totalCostEur,
+    domWarning,
+  };
+
+  return {
+    snapshot,
+    enrichedMessages,
+    metrics,
+  };
+}

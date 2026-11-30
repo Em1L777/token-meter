@@ -30,7 +30,7 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
 
   return (
     <div className="w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 text-zinc-900 shadow-2xl shadow-zinc-900/15 backdrop-blur-xl select-none dark:border-zinc-800 dark:bg-zinc-900/95 dark:text-zinc-100 dark:shadow-black/60">
-      {/* Шапка (drag handle) */}
+      {/* Header (drag handle) */}
       <div
         data-drag-handle="true"
         className="flex items-center justify-between border-b border-zinc-200/80 bg-zinc-50/80 px-4 py-3 cursor-grab active:cursor-grabbing dark:border-zinc-800/80 dark:bg-zinc-950/60"
@@ -48,7 +48,7 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
         <button
           type="button"
           onClick={onCollapse}
-          title="Свернуть виджет"
+          title="Collapse widget"
           className="rounded-lg p-1 text-zinc-400 transition-colors hover:bg-zinc-200/70 hover:text-zinc-700 cursor-pointer dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
           <svg
@@ -70,11 +70,11 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
       )}
 
       <div className="space-y-3 p-3.5 text-xs">
-        {/* Bento Hero: Стоимость текущего диалога */}
+        {/* Bento Hero: Current chat cost */}
         <section className="rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-3 dark:border-zinc-800/90 dark:bg-zinc-950/60">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
-              Текущий чат
+              Current Chat
             </span>
             <span className="font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
               In {formatCurrencyEur(metrics.inputCostEur)} · Out {formatCurrencyEur(metrics.outputCostEur)}
@@ -107,7 +107,7 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
 
           <div className="rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-2.5 dark:border-zinc-800/80 dark:bg-zinc-950/40">
             <div className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-              Запросы
+              Messages
             </div>
             <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
               {formatNumber(totalMessages)}
@@ -115,14 +115,14 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
           </div>
         </section>
 
-        {/* Визуальный баланс Input / Output */}
+        {/* Visual Input / Output balance */}
         <section className="rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-2.5 dark:border-zinc-800/80 dark:bg-zinc-950/40">
           <div className="mb-1.5 flex items-center justify-between text-[10px]">
             <span className="font-medium text-sky-600 dark:text-sky-400">
               In {totalTokens > 0 ? `${inputPct}%` : '0%'}
             </span>
             <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-              Всего {formatNumber(totalTokens)} tok
+              Total {formatNumber(totalTokens)} tok
             </span>
             <span className="font-medium text-emerald-600 dark:text-emerald-400">
               Out {totalTokens > 0 ? `${outputPct}%` : '0%'}
@@ -144,17 +144,17 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
           </div>
         </section>
 
-        {/* Селектор модели Gemini с ценой за 1M */}
+        {/* Gemini model selector with price per 1M */}
         <section className="space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
             <span className="font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
-              Модель
+              Model
             </span>
             {selectedModel && (
               <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                 {selectedModel.isConfigured
-                  ? `${formatPricePer1M(selectedModel.inputPricePer1MUsd)} / ${formatPricePer1M(selectedModel.outputPricePer1MUsd)} за 1M`
-                  : 'Тариф не задан'}
+                  ? `${formatPricePer1M(selectedModel.inputPricePer1MUsd)} / ${formatPricePer1M(selectedModel.outputPricePer1MUsd)} per 1M`
+                  : 'Pricing not set'}
               </span>
             )}
           </div>
@@ -172,7 +172,7 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
           </select>
         </section>
 
-        {/* Минималистичный футер */}
+        {/* Minimal footer */}
         <div className="flex items-center justify-between pt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
           <span>
             {metrics.userMessages} user · {metrics.aiResponses} AI

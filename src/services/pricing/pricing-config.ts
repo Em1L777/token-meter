@@ -12,7 +12,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
-    pricingNote: 'Базовый тариф Google Gemini 2.5 Flash.',
+    pricingNote: 'Default pricing for Google Gemini 2.5 Flash.',
   },
   {
     id: 'gemini-2.5-pro',
@@ -23,7 +23,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
-    pricingNote: 'Базовый тариф Google Gemini 2.5 Pro.',
+    pricingNote: 'Default pricing for Google Gemini 2.5 Pro.',
   },
   {
     id: 'gemini-2.0-flash',
@@ -34,7 +34,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
-    pricingNote: 'Базовый тариф Google Gemini 2.0 Flash.',
+    pricingNote: 'Default pricing for Google Gemini 2.0 Flash.',
   },
 ];
 

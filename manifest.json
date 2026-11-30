@@ -2,13 +2,13 @@
   "manifest_version": 3,
   "name": "TokenMeter — Personal AI Usage Tracker",
   "version": "0.1.0",
-  "description": "Локальный подсчёт токенов и условной стоимости диалогов в Google Gemini.",
+  "description": "Local token counting and estimated cost tracking for Google Gemini conversations.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://gemini.google.com/*"
   ],
   "action": {
-    "default_title": "Открыть статистику TokenMeter"
+    "default_title": "Open TokenMeter Dashboard"
   },
   "background": {
     "service_worker": "src/background/service-worker.ts",

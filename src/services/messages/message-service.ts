@@ -48,9 +48,9 @@ export function evaluateConversation(
 
   let domWarning: string | null = null;
   if (snapshot.domHealth === 'degraded') {
-    domWarning = 'Не удалось распознать сообщения — возможно, изменилась структура DOM.';
+    domWarning = 'Could not detect messages — the Gemini DOM structure may have changed.';
   } else if (!selectedPricing.isConfigured) {
-    domWarning = `Тариф для ${selectedPricing.modelName} не настроен (€0.00).`;
+    domWarning = `Pricing for ${selectedPricing.modelName} is not configured (€0.00).`;
   }
 
   const metrics: WidgetMetrics = {

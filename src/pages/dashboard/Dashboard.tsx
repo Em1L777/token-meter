@@ -7,6 +7,14 @@ import { UsageChart } from './UsageChart';
 
 const THEME_STORAGE_KEY = 'tokenmeter_dashboard_theme';
 
+function formatConversationTitle(title: string): string {
+  const trimmed = title.trim();
+  if (!trimmed || trimmed === 'Новый диалог Gemini') {
+    return 'New Gemini Chat';
+  }
+  return trimmed;
+}
+
 export const Dashboard: React.FC = () => {
   const {
     isLoading,
@@ -33,7 +41,7 @@ export const Dashboard: React.FC = () => {
 
   const handleClear = async () => {
     const confirmed = window.confirm(
-      'Очистить всю локальную историю диалогов TokenMeter? Настройки тарифов сохранятся.'
+      'Clear all local TokenMeter conversation history? Your pricing settings will be preserved.'
     );
     if (confirmed) {
       await clearHistory();
@@ -44,7 +52,7 @@ export const Dashboard: React.FC = () => {
     return (
       <div className={isDark ? 'dark' : ''}>
         <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
-          Загрузка статистики TokenMeter...
+          Loading TokenMeter stats...
         </div>
       </div>
     );
@@ -60,7 +68,7 @@ export const Dashboard: React.FC = () => {
     <div className={isDark ? 'dark' : ''}>
       <div className="min-h-screen overflow-x-hidden bg-zinc-50 text-zinc-900 transition-colors dark:bg-zinc-950 dark:text-zinc-100">
         <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-          {/* Шапка */}
+          {/* Header */}
           <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/80 pb-6 dark:border-zinc-800/80">
             <div>
               <div className="flex items-center gap-2.5">
@@ -73,7 +81,7 @@ export const Dashboard: React.FC = () => {
                 </span>
               </div>
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Локальный учёт токенов и условной стоимости диалогов Google Gemini.
+                Local token counting and estimated cost tracking for Google Gemini.
               </p>
             </div>
 
@@ -81,10 +89,10 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsDark((prev) => !prev)}
-                title={isDark ? 'Светлая тема' : 'Тёмная тема'}
+                title={isDark ? 'Light theme' : 'Dark theme'}
                 className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 cursor-pointer dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
-                {isDark ? 'Светлая тема' : 'Тёмная тема'}
+                {isDark ? 'Light theme' : 'Dark theme'}
               </button>
 
               <button
@@ -92,72 +100,73 @@ export const Dashboard: React.FC = () => {
                 onClick={handleClear}
                 className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-red-300 hover:text-red-600 cursor-pointer dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-red-500/40 dark:hover:text-red-400"
               >
-                Сбросить историю
+                Clear history
               </button>
             </div>
           </header>
 
-          {/* Bento-сетка: Всего за всё время */}
+          {/* Bento grid: All-time totals */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-emerald-500/30 bg-white p-5 shadow-xs dark:border-emerald-500/25 dark:bg-zinc-900/80">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Общие затраты
+                Total Cost
               </div>
               <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {formatCurrencyEur(summary.totalEstimatedCostEur)}
               </div>
               <div className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-                За всё время
+                All time
               </div>
             </div>
 
             <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-xs dark:border-zinc-800/90 dark:bg-zinc-900/70">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Input-токены
+                Input Tokens
               </div>
               <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-sky-600 dark:text-sky-400">
                 {formatNumber(summary.totalInputTokens)}
               </div>
               <div className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Запросы пользователя
+                User prompts
               </div>
             </div>
 
             <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-xs dark:border-zinc-800/90 dark:bg-zinc-900/70">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Output-токены
+                Output Tokens
               </div>
               <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {formatNumber(summary.totalOutputTokens)}
               </div>
               <div className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-                Ответы Gemini
+                Gemini responses
               </div>
             </div>
 
             <div className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-xs dark:border-zinc-800/90 dark:bg-zinc-900/70">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                Запросы и чаты
+                Messages &amp; Chats
               </div>
               <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
                 {formatNumber(summary.totalMessages)}
               </div>
               <div className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-                В {formatNumber(summary.totalConversations)} диалогах
+                Across {formatNumber(summary.totalConversations)}{' '}
+                {summary.totalConversations === 1 ? 'chat' : 'chats'}
               </div>
             </div>
           </section>
 
-          {/* Разделение: Текущий (последний) диалог и Всего за период + Баланс Input/Output */}
+          {/* Split: Current (latest) chat and Period Totals + Input/Output balance */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Текущий / последний активный диалог */}
+            {/* Current / latest active chat */}
             <section className="rounded-2xl border border-zinc-200/90 bg-white p-6 shadow-xs lg:col-span-5 dark:border-zinc-800/90 dark:bg-zinc-900/70">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  Текущий диалог
+                  Current Chat
                 </h2>
                 <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                  Последний активный
+                  Latest active
                 </span>
               </div>
 
@@ -166,7 +175,7 @@ export const Dashboard: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        {latestConversation.title}
+                        {formatConversationTitle(latestConversation.title)}
                       </div>
                       <div className="mt-0.5 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                         {latestConversation.selectedModelId}
@@ -196,7 +205,7 @@ export const Dashboard: React.FC = () => {
                     </div>
                     <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/60">
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        Запросы
+                        Messages
                       </div>
                       <div className="mt-1 font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                         {formatNumber(
@@ -209,21 +218,21 @@ export const Dashboard: React.FC = () => {
                 </div>
               ) : (
                 <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
-                  Откройте Google Gemini, чтобы увидеть статистику активного чата.
+                  Open Google Gemini to see stats for your active chat.
                 </p>
               )}
             </section>
 
-            {/* Всего за период + Визуальный баланс Input / Output */}
+            {/* Period Totals + Visual Input / Output balance */}
             <section className="flex flex-col justify-between rounded-2xl border border-zinc-200/90 bg-white p-6 shadow-xs lg:col-span-7 dark:border-zinc-800/90 dark:bg-zinc-900/70">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  Всего за период
+                  Spend by Period
                 </h2>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/60">
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Сегодня
+                      Today
                     </div>
                     <div className="mt-1 font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {formatCurrencyEur(summary.periods.todayEur)}
@@ -231,7 +240,7 @@ export const Dashboard: React.FC = () => {
                   </div>
                   <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/60">
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      7 дней
+                      7 Days
                     </div>
                     <div className="mt-1 font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {formatCurrencyEur(summary.periods.thisWeekEur)}
@@ -239,7 +248,7 @@ export const Dashboard: React.FC = () => {
                   </div>
                   <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/60">
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      30 дней
+                      30 Days
                     </div>
                     <div className="mt-1 font-mono text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {formatCurrencyEur(summary.periods.thisMonthEur)}
@@ -247,7 +256,7 @@ export const Dashboard: React.FC = () => {
                   </div>
                   <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/60">
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Всё время
+                      All Time
                     </div>
                     <div className="mt-1 font-mono text-base font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                       {formatCurrencyEur(summary.periods.allTimeEur)}
@@ -256,14 +265,14 @@ export const Dashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Баланс Input / Output */}
+              {/* Input / Output balance */}
               <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/80">
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-medium text-sky-600 dark:text-sky-400">
                     Input {totalTokens > 0 ? `${inputPct}%` : '0%'}
                   </span>
                   <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                    Всего {formatNumber(totalTokens)} токенов
+                    Total {formatNumber(totalTokens)} tokens
                   </span>
                   <span className="font-medium text-emerald-600 dark:text-emerald-400">
                     Output {totalTokens > 0 ? `${outputPct}%` : '0%'}
@@ -287,32 +296,32 @@ export const Dashboard: React.FC = () => {
             </section>
           </div>
 
-          {/* График за 7 дней */}
+          {/* 7-day chart */}
           <UsageChart data={summary.last7Days} />
 
-          {/* Настройка тарифов моделей Gemini */}
+          {/* Gemini model pricing settings */}
           <PricingSettings models={models} onSaveModels={saveModels} />
 
-          {/* История диалогов Gemini */}
+          {/* Gemini conversation history */}
           <section className="rounded-2xl border border-zinc-200/90 bg-white p-6 shadow-xs dark:border-zinc-800/90 dark:bg-zinc-900/70">
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              История диалогов ({conversations.length})
+              Conversation History ({conversations.length})
             </h2>
 
             {conversations.length === 0 ? (
               <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                Пока нет сохранённых диалогов. Откройте Google Gemini — статистика появится здесь автоматически.
+                No saved conversations yet. Open Google Gemini and your usage stats will appear here automatically.
               </p>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-zinc-200 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                      <th className="pb-2.5 pr-4">Диалог</th>
-                      <th className="pb-2.5 pr-4">Модель</th>
-                      <th className="pb-2.5 pr-4">Сообщения</th>
-                      <th className="pb-2.5 pr-4">Токены (In / Out)</th>
-                      <th className="pb-2.5 text-right">Стоимость</th>
+                      <th className="pb-2.5 pr-4">Conversation</th>
+                      <th className="pb-2.5 pr-4">Model</th>
+                      <th className="pb-2.5 pr-4">Messages</th>
+                      <th className="pb-2.5 pr-4">Tokens (In / Out)</th>
+                      <th className="pb-2.5 text-right">Cost</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
@@ -322,7 +331,7 @@ export const Dashboard: React.FC = () => {
                         className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30"
                       >
                         <td className="max-w-xs truncate py-3 pr-4 font-medium text-zinc-900 dark:text-zinc-200">
-                          {conv.title}
+                          {formatConversationTitle(conv.title)}
                         </td>
                         <td className="py-3 pr-4 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                           {conv.selectedModelId}

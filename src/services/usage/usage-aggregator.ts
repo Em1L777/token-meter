@@ -12,7 +12,7 @@ function toLocalDateKey(timestamp: number): string {
 }
 
 function formatShortDateLabel(timestamp: number): string {
-  return new Intl.DateTimeFormat('ru-RU', {
+  return new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'short',
   }).format(new Date(timestamp));

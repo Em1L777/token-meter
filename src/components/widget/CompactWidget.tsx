@@ -16,7 +16,7 @@ export const CompactWidget: React.FC<CompactWidgetProps> = ({
     <button
       type="button"
       onClick={onExpand}
-      title="Развернуть TokenMeter"
+      title="Expand TokenMeter"
       className="group flex items-center gap-2 rounded-full border border-zinc-200/90 bg-white/95 px-3.5 py-2 text-zinc-900 shadow-lg shadow-zinc-900/10 backdrop-blur-md transition-all duration-150 hover:border-sky-500/50 hover:bg-zinc-50 active:scale-95 cursor-pointer select-none dark:border-zinc-700/80 dark:bg-zinc-900/95 dark:text-zinc-100 dark:shadow-black/40 dark:hover:border-sky-400/50 dark:hover:bg-zinc-800/95"
     >
       <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/20 to-emerald-500/20 text-sky-600 dark:text-sky-400">

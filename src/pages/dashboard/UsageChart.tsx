@@ -17,12 +17,12 @@ export const UsageChart: React.FC<UsageChartProps> = ({ data }) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Активность за 7 дней
+            7-Day Activity
           </h2>
           <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
             {useTokensScale
-              ? 'Объём токенов по дням (задайте тарифы ниже для расчёта в €)'
-              : 'Условные затраты в евро (€) по дням'}
+              ? 'Daily token volume (configure pricing below to estimate € cost)'
+              : 'Estimated daily spend in EUR (€)'}
           </p>
         </div>
 

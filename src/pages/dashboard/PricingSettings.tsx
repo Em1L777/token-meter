@@ -60,7 +60,7 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
       usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
       lastUpdated: new Date().toISOString().slice(0, 10),
       isConfigured: false,
-      pricingNote: 'Пользовательская модель Gemini.',
+      pricingNote: 'Custom Gemini model.',
     };
 
     setDraftModels((prev) => [...prev, created]);
@@ -78,17 +78,17 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Тарифы моделей Gemini
+            Gemini Model Pricing
           </h2>
           <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            Цена за 1,000,000 токенов в USD и курс конвертации USD → EUR.
+            Price per 1,000,000 tokens in USD and USD → EUR conversion rate.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {savedBanner && (
             <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              Тарифы сохранены
+              Pricing saved
             </span>
           )}
           <button
@@ -96,7 +96,7 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
             onClick={handleSave}
             className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 cursor-pointer dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400"
           >
-            Сохранить тарифы
+            Save pricing
           </button>
         </div>
       </div>
@@ -105,11 +105,11 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-zinc-200 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-              <th className="pb-2.5 pr-4">Модель</th>
+              <th className="pb-2.5 pr-4">Model</th>
               <th className="pb-2.5 pr-4">Input ($ / 1M)</th>
               <th className="pb-2.5 pr-4">Output ($ / 1M)</th>
               <th className="pb-2.5 pr-4">USD → EUR</th>
-              <th className="pb-2.5">Статус</th>
+              <th className="pb-2.5">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
@@ -174,11 +174,11 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
                 <td className="py-3">
                   {model.isConfigured ? (
                     <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                      Настроен
+                      Configured
                     </span>
                   ) : (
                     <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-                      Не задан
+                      Not set
                     </span>
                   )}
                 </td>
@@ -188,14 +188,14 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
         </table>
       </div>
 
-      {/* Добавление новой модели Gemini */}
+      {/* Add new Gemini model */}
       <form
         onSubmit={handleAddModel}
         className="mt-5 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800/80"
       >
         <input
           type="text"
-          placeholder="Добавить модель Gemini (например, Gemini 2.5 Flash-Lite)"
+          placeholder="Add Gemini model (e.g., Gemini 2.5 Flash-Lite)"
           value={newModelName}
           onChange={(e) => setNewModelName(e.target.value)}
           className="min-w-[240px] flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 outline-none transition-colors focus:border-sky-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-sky-400"
@@ -205,7 +205,7 @@ export const PricingSettings: React.FC<PricingSettingsProps> = ({
           type="submit"
           className="rounded-xl border border-zinc-200 bg-zinc-100 px-3.5 py-2 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-200 cursor-pointer dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
         >
-          + Добавить модель
+          + Add model
         </button>
       </form>
     </section>

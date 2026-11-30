@@ -1,4 +1,5 @@
 import { ChatGPTAdapter } from '../adapters/chatgpt-adapter';
+import { GeminiAdapter } from '../adapters/gemini-adapter';
 import { SiteAdapter } from '../adapters/types';
 import { evaluateConversation } from '../services/messages/message-service';
 import {
@@ -11,6 +12,7 @@ import { WidgetController } from './widget-mount';
 
 const ADAPTERS: SiteAdapter[] = [
   new ChatGPTAdapter(),
+  new GeminiAdapter(),
 ];
 
 function init() {

@@ -32,12 +32,12 @@ A lightweight, privacy-first browser extension built with **WXT** and **TypeScri
    cd token-meter
 
 2. Install dependencies:
-
-npm install
+    ```bash
+    npm install
 
 3. Start the development server with hot-reload:
-
-npm run dev
+    ```bash
+    npm run dev
 
 4. Load the unpacked extension in Chrome / Edge / Brave:
 
@@ -49,10 +49,10 @@ Click Load unpacked and select the .output/chrome-mv3-dev directory.
 
 5. Production Build & Tests
 Run the unit test suite:
-
-npm test
+    ```bash
+    npm test
 
 6. Create a production bundle:
-
-npm run build
+    ```bash
+    npm run build
 

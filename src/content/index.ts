@@ -1,0 +1,1 @@
+console.log('[TokenMeter] Content script initialized on:', window.location.hostname);

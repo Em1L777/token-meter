@@ -2,10 +2,9 @@
   "manifest_version": 3,
   "name": "TokenMeter — Personal AI Usage Tracker",
   "version": "0.1.0",
-  "description": "Локальный подсчёт токенов и условной стоимости диалогов в ChatGPT и Google Gemini.",
+  "description": "Локальный подсчёт токенов и условной стоимости диалогов в Google Gemini.",
   "permissions": ["storage"],
   "host_permissions": [
-    "https://chatgpt.com/*",
     "https://gemini.google.com/*"
   ],
   "action": {
@@ -18,7 +17,6 @@
   "content_scripts": [
     {
       "matches": [
-        "https://chatgpt.com/*",
         "https://gemini.google.com/*"
       ],
       "js": ["src/content/index.ts"],

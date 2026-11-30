@@ -15,12 +15,22 @@ describe('Stage 4: Pricing Engine & Currency', () => {
     expect(convertUsdToEur(-5, 0.92)).toBe(0);
   });
 
-  it('возвращает нулевую стоимость и isConfigured=false для стартовых моделей без тарифа', () => {
-    const gptModel = resolveModelPricing(DEFAULT_MODELS, 'gpt-6');
+  it('возвращает нулевую стоимость и isConfigured=false для модели без тарифа', () => {
+    const unconfiguredModel: ModelPricing = {
+      id: 'gemini-custom-unconfigured',
+      provider: 'Gemini',
+      modelName: 'Gemini Custom',
+      inputPricePer1MUsd: 0,
+      outputPricePer1MUsd: 0,
+      usdToEurRate: 0.92,
+      lastUpdated: '2026-11-30',
+      isConfigured: false,
+    };
+
     const result = calculateTokenCost({
       inputTokens: 10_000,
       outputTokens: 5_000,
-      pricing: gptModel,
+      pricing: unconfiguredModel,
     });
 
     expect(result.isConfigured).toBe(false);
@@ -30,9 +40,9 @@ describe('Stage 4: Pricing Engine & Currency', () => {
 
   it('точно рассчитывает Input, Output и Total Cost по формуле из ТЗ', () => {
     const customModel: ModelPricing = {
-      id: 'custom-pro',
-      provider: 'ChatGPT',
-      modelName: 'Custom Pro Model',
+      id: 'gemini-custom-pro',
+      provider: 'Gemini',
+      modelName: 'Gemini Custom Pro',
       inputPricePer1MUsd: 2.5,   // $2.50 за 1M input
       outputPricePer1MUsd: 10.0, // $10.00 за 1M output
       usdToEurRate: 0.9,
@@ -59,10 +69,13 @@ describe('Stage 4: Pricing Engine & Currency', () => {
     expect(result.totalCostEur).toBeCloseTo(0.9, 6);
   });
 
-  it('фильтрует модели по провайдеру и безопасно обрабатывает отрицательные токены', () => {
+  it('содержит актуальные модели Gemini и безопасно обрабатывает отрицательные токены', () => {
     const geminiModels = getModelsByProvider(DEFAULT_MODELS, 'Gemini');
-    expect(geminiModels).toHaveLength(1);
-    expect(geminiModels[0].id).toBe('gemini-4-hydrogen');
+    expect(geminiModels.length).toBeGreaterThanOrEqual(3);
+    expect(geminiModels.every((m) => m.provider === 'Gemini')).toBe(true);
+
+    const resolved = resolveModelPricing(DEFAULT_MODELS, 'gemini-2.5-flash');
+    expect(resolved.id).toBe('gemini-2.5-flash');
 
     const result = calculateTokenCost({
       inputTokens: -100,

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConversationSyncService } from '../src/services/conversation-sync';
-import { StorageService } from '../src/services/storage/storage-service';
+import { STORAGE_KEYS, StorageService } from '../src/services/storage/storage-service';
 import { ConversationSnapshot } from '../src/types/message';
 
 /**
  * Простая in-memory имитация chrome.storage.local для тестов.
  */
-function installMockChromeStorage() {
-  const store: Record<string, unknown> = {};
+function installMockChromeStorage(initialData: Record<string, unknown> = {}) {
+  const store: Record<string, unknown> = structuredClone(initialData);
 
   const mockChrome = {
     runtime: { lastError: undefined },
@@ -45,25 +45,25 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
     syncService = new ConversationSyncService(storage);
   });
 
-  it('инициализирует и сохраняет конфигурацию тарифов моделей', async () => {
+  it('инициализирует и сохраняет конфигурацию тарифов моделей Gemini', async () => {
     const initial = await storage.getPricingModels();
-    expect(initial.map((m) => m.id)).toEqual(['gpt-6', 'gemini-4-hydrogen']);
+    expect(initial.map((m) => m.id)).toContain('gemini-2.5-flash');
+    expect(initial.every((m) => m.provider === 'Gemini')).toBe(true);
 
     const updated = initial.map((m) =>
-      m.id === 'gpt-6'
+      m.id === 'gemini-2.5-flash'
         ? { ...m, inputPricePer1MUsd: 2.0, outputPricePer1MUsd: 10.0, isConfigured: true }
         : m
     );
     await storage.savePricingModels(updated);
 
     const reloaded = await storage.getPricingModels();
-    const gpt6 = reloaded.find((m) => m.id === 'gpt-6');
-    expect(gpt6?.isConfigured).toBe(true);
-    expect(gpt6?.inputPricePer1MUsd).toBe(2.0);
+    const flash = reloaded.find((m) => m.id === 'gemini-2.5-flash');
+    expect(flash?.isConfigured).toBe(true);
+    expect(flash?.inputPricePer1MUsd).toBe(2.0);
   });
 
-  it('сохраняет несколько диалогов раздельно и не теряет данные при переключении', async () => {
-    // Настроим тарифы для наглядного расчёта стоимости
+  it('сохраняет несколько диалогов Gemini раздельно и не теряет данные при переключении', async () => {
     const models = await storage.getPricingModels();
     await storage.savePricingModels(
       models.map((m) => ({
@@ -76,13 +76,13 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
     );
 
     const chat1: ConversationSnapshot = {
-      conversationId: 'chatgpt:chat-1',
-      provider: 'ChatGPT',
+      conversationId: 'gemini:chat-1',
+      provider: 'Gemini',
       title: 'Первый чат',
       isGenerating: false,
       domHealth: 'ok',
       messages: [
-        { id: 'm1', role: 'user', text: 'Привет, ChatGPT!', attachmentCount: 0 },
+        { id: 'm1', role: 'user', text: 'Привет, Gemini!', attachmentCount: 0 },
         { id: 'm2', role: 'assistant', text: 'Привет! Чем помочь?', attachmentCount: 0 },
       ],
     };
@@ -90,7 +90,7 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
     const chat2: ConversationSnapshot = {
       conversationId: 'gemini:chat-2',
       provider: 'Gemini',
-      title: 'Чат в Gemini',
+      title: 'Второй чат в Gemini',
       isGenerating: false,
       domHealth: 'ok',
       messages: [
@@ -103,16 +103,16 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
 
     const all = await storage.getAllConversations();
     expect(Object.keys(all)).toHaveLength(2);
-    expect(all['chatgpt:chat-1'].title).toBe('Первый чат');
-    expect(all['chatgpt:chat-1'].totalCostEur).toBeGreaterThan(0);
-    expect(all['gemini:chat-2'].title).toBe('Чат в Gemini');
+    expect(all['gemini:chat-1'].title).toBe('Первый чат');
+    expect(all['gemini:chat-1'].totalCostEur).toBeGreaterThan(0);
+    expect(all['gemini:chat-2'].title).toBe('Второй чат в Gemini');
     expect(all['gemini:chat-2'].userMessages).toBe(1);
   });
 
   it('сохраняет исходный timestamp неизменённых сообщений при повторном открытии чата', async () => {
     const snapshotInitial: ConversationSnapshot = {
-      conversationId: 'chatgpt:persist-test',
-      provider: 'ChatGPT',
+      conversationId: 'gemini:persist-test',
+      provider: 'Gemini',
       title: 'Тест перезагрузки',
       isGenerating: false,
       domHealth: 'ok',
@@ -123,7 +123,6 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
 
     await syncService.syncSnapshot(snapshotInitial, { now: 10_000 });
 
-    // Имитируем перезагрузку страницы спустя 50 секунд и добавление нового ответа
     const snapshotReloaded: ConversationSnapshot = {
       ...snapshotInitial,
       messages: [
@@ -134,7 +133,7 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
 
     await syncService.syncSnapshot(snapshotReloaded, { now: 60_000 });
 
-    const saved = await storage.getConversation('chatgpt:persist-test');
+    const saved = await storage.getConversation('gemini:persist-test');
     expect(saved?.messages).toHaveLength(2);
     expect(saved?.messages[0].timestamp).toBe(10_000);
     expect(saved?.messages[1].timestamp).toBe(60_000);
@@ -158,43 +157,55 @@ describe('Stage 7: StorageService & ConversationSyncService', () => {
     const all = await storage.getAllConversations();
     expect(Object.keys(all)).toHaveLength(0);
   });
-  it('накапливает сообщения при виртуальном скролле ChatGPT, не теряя выгруженные из DOM ходы', async () => {
-    // Сначала в окне браузера видны только нижние сообщения (m3, m4)
-    await syncService.syncSnapshot(
-      {
-        conversationId: 'chatgpt:virtual-scroll',
-        provider: 'ChatGPT',
-        title: 'Длинный диалог',
-        isGenerating: false,
-        domHealth: 'ok',
-        messages: [
-          { id: 'm3', role: 'user', text: 'Второй вопрос внизу', attachmentCount: 0 },
-          { id: 'm4', role: 'assistant', text: 'Второй ответ внизу', attachmentCount: 0 },
-        ],
+
+  it('безопасно мигрирует модели и игнорирует устаревшие записи в chrome.storage', async () => {
+    installMockChromeStorage({
+      [STORAGE_KEYS.PRICING_CONFIG]: [
+        { id: 'legacy-model', provider: 'LegacyProvider', modelName: 'Legacy' },
+        {
+          id: 'gemini-2.5-flash',
+          provider: 'Gemini',
+          modelName: 'Gemini 2.5 Flash',
+          inputPricePer1MUsd: 0.15,
+          outputPricePer1MUsd: 0.6,
+          usdToEurRate: 0.92,
+          lastUpdated: '2026-11-30',
+          isConfigured: true,
+        },
+      ],
+      [STORAGE_KEYS.CONVERSATIONS]: {
+        'legacy:1': {
+          conversationId: 'legacy:1',
+          provider: 'LegacyProvider',
+          title: 'Legacy chat',
+          totalCostEur: 99,
+        },
+        'gemini:ok': {
+          conversationId: 'gemini:ok',
+          provider: 'Gemini',
+          title: 'Актуальный Gemini чат',
+          selectedModelId: 'gemini-2.5-flash',
+          messages: [],
+          inputTokens: 10,
+          outputTokens: 20,
+          totalTokens: 30,
+          userMessages: 1,
+          aiResponses: 1,
+          inputCostEur: 0,
+          outputCostEur: 0,
+          totalCostEur: 0,
+          createdAt: 1000,
+          updatedAt: 1000,
+        },
       },
-      { now: 1000 }
-    );
+    });
 
-    // Пользователь пролистал вверх: m3 и m4 выгрузились из DOM, появились m1 и m2
-    const metricsAfterScroll = await syncService.syncSnapshot(
-      {
-        conversationId: 'chatgpt:virtual-scroll',
-        provider: 'ChatGPT',
-        title: 'Длинный диалог',
-        isGenerating: false,
-        domHealth: 'ok',
-        messages: [
-          { id: 'm1', role: 'user', text: 'Первый вопрос вверху', attachmentCount: 0 },
-          { id: 'm2', role: 'assistant', text: 'Первый ответ вверху', attachmentCount: 0 },
-        ],
-      },
-      { now: 2000 }
-    );
+    const migratedStorage = new StorageService();
+    const models = await migratedStorage.getPricingModels();
+    expect(models).toHaveLength(1);
+    expect(models[0].provider).toBe('Gemini');
 
-    expect(metricsAfterScroll.userMessages).toBe(2);
-    expect(metricsAfterScroll.aiResponses).toBe(2);
-
-    const saved = await storage.getConversation('chatgpt:virtual-scroll');
-    expect(saved?.messages.map((m) => m.id)).toEqual(['m3', 'm4', 'm1', 'm2']);
+    const conversations = await migratedStorage.getAllConversations();
+    expect(Object.keys(conversations)).toEqual(['gemini:ok']);
   });
 });

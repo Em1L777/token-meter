@@ -2,10 +2,7 @@ import { StoredConversation, StoredMessage } from '../types/conversation';
 import { ConversationSnapshot } from '../types/message';
 import { WidgetMetrics } from '../types/widget';
 import { evaluateConversation } from './messages/message-service';
-import {
-  getModelsByProvider,
-  resolveModelPricing,
-} from './pricing/pricing-config';
+import { resolveModelPricing } from './pricing/pricing-config';
 import { calculateTokenCost } from './pricing/pricing-engine';
 import { StorageService, storageService } from './storage/storage-service';
 
@@ -24,36 +21,33 @@ export class ConversationSyncService {
   }
 
   /**
-   * Синхронизирует актуальный снимок диалога с хранилищем и возвращает метрики для виджета.
-   * Для виртуализированных списков (ChatGPT) сохраняет ранее просмотренные сообщения,
-   * которые временно выгружены из DOM при прокрутке.
+   * Синхронизирует актуальный снимок диалога Gemini с хранилищем и возвращает метрики для виджета.
    */
   public async syncSnapshot(
     snapshot: ConversationSnapshot,
     options: SyncOptions = {}
   ): Promise<WidgetMetrics> {
     const now = options.now ?? Date.now();
-    const allModels = await this.storage.getPricingModels();
-    const providerModels = getModelsByProvider(allModels, snapshot.provider);
+    const geminiModels = await this.storage.getPricingModels();
 
     const existing = await this.storage.getConversation(snapshot.conversationId);
 
     const desiredModelId =
       options.overrideModelId ??
       existing?.selectedModelId ??
-      providerModels[0]?.id ??
-      allModels[0].id;
+      geminiModels[0]?.id ??
+      '';
 
     const selectedPricing = resolveModelPricing(
-      providerModels,
+      geminiModels,
       desiredModelId,
-      snapshot.provider
+      'Gemini'
     );
 
     const evaluated = evaluateConversation(
       snapshot,
       selectedPricing,
-      providerModels
+      geminiModels
     );
 
     const isEmptyNewChat =
@@ -105,20 +99,13 @@ export class ConversationSyncService {
       }
     );
 
-    // Объединяем ранее сохранённые сообщения и текущие видимые в DOM
-    const mergedMessages = this.mergeMessages(
-      existing?.messages ?? [],
-      currentVisibleMessages,
-      snapshot.provider === 'ChatGPT'
-    );
-
-    // Пересчитываем итоги диалога по всему объединённому списку сообщений
+    // Пересчитываем итоги диалога по списку сообщений
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
     let totalUserMessages = 0;
     let totalAiResponses = 0;
 
-    const recalculatedMessages: StoredMessage[] = mergedMessages.map((msg) => {
+    const recalculatedMessages: StoredMessage[] = currentVisibleMessages.map((msg) => {
       const msgCost = calculateTokenCost({
         inputTokens: msg.role === 'user' ? msg.tokenCount : 0,
         outputTokens: msg.role === 'assistant' ? msg.tokenCount : 0,
@@ -181,36 +168,6 @@ export class ConversationSyncService {
       outputCostEur: conversationRecord.outputCostEur,
       totalCostEur: conversationRecord.totalCostEur,
     };
-  }
-
-private mergeMessages(
-    previous: StoredMessage[],
-    current: StoredMessage[],
-    preserveUnmounted: boolean
-  ): StoredMessage[] {
-    if (!preserveUnmounted || previous.length === 0) {
-      return current;
-    }
-
-    const usesTurnKeys = current.some(
-      (m) => m.id.endsWith(':user') || m.id.endsWith(':assistant')
-    );
-
-    const cleanedPrevious = usesTurnKeys
-      ? previous.filter(
-          (m) => m.id.endsWith(':user') || m.id.endsWith(':assistant')
-        )
-      : previous;
-
-    const mergedMap = new Map<string, StoredMessage>();
-    for (const msg of cleanedPrevious) {
-      mergedMap.set(msg.id, msg);
-    }
-    for (const msg of current) {
-      mergedMap.set(msg.id, msg);
-    }
-
-    return Array.from(mergedMap.values());
   }
 }
 

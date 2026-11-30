@@ -1,10 +1,12 @@
-export type ProviderType = 'ChatGPT' | 'Gemini';
+export type ProviderType = 'Gemini';
 
 export interface ModelOption {
   id: string;
   name: string;
   provider: ProviderType;
   isConfigured: boolean;
+  inputPricePer1MUsd: number;
+  outputPricePer1MUsd: number;
 }
 
 export interface WidgetMetrics {

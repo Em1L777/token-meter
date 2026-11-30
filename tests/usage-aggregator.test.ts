@@ -5,7 +5,7 @@ import { StoredConversation } from '../src/types/conversation';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe('Stage 8: Dashboard Usage Aggregator', () => {
-  it('корректно считает общие метрики, периоды (сегодня/неделя/месяц) и разбивку по провайдерам', () => {
+  it('корректно считает общие метрики и периоды (сегодня/неделя/месяц) для Gemini', () => {
     // Фиксируем опорное время: 30 ноября 2026, 15:00
     const now = new Date(2026, 10, 30, 15, 0, 0).getTime();
     const twoDaysAgo = now - 2 * DAY_MS;
@@ -13,10 +13,10 @@ describe('Stage 8: Dashboard Usage Aggregator', () => {
 
     const conversations: StoredConversation[] = [
       {
-        conversationId: 'chatgpt:1',
-        provider: 'ChatGPT',
+        conversationId: 'gemini:1',
+        provider: 'Gemini',
         title: 'Чат 1',
-        selectedModelId: 'gpt-6',
+        selectedModelId: 'gemini-2.5-flash',
         inputTokens: 1000,
         outputTokens: 2000,
         totalTokens: 3000,
@@ -33,10 +33,10 @@ describe('Stage 8: Dashboard Usage Aggregator', () => {
         ],
       },
       {
-        conversationId: 'gemini:1',
+        conversationId: 'gemini:2',
         provider: 'Gemini',
         title: 'Чат 2',
-        selectedModelId: 'gemini-4-hydrogen',
+        selectedModelId: 'gemini-2.5-pro',
         inputTokens: 500,
         outputTokens: 500,
         totalTokens: 1000,
@@ -71,12 +71,34 @@ describe('Stage 8: Dashboard Usage Aggregator', () => {
     expect(summary.periods.thisMonthEur).toBeCloseTo(0.15, 6);
     expect(summary.periods.allTimeEur).toBeCloseTo(0.15, 6);
 
-    // Провайдеры
-    expect(summary.providers.ChatGPT.estimatedCostEur).toBeCloseTo(0.05, 6);
-    expect(summary.providers.Gemini.estimatedCostEur).toBeCloseTo(0.10, 6);
-
     // График содержит ровно 7 дней
     expect(summary.last7Days).toHaveLength(7);
     expect(summary.last7Days[6].totalCostEur).toBeCloseTo(0.04, 6);
+  });
+
+  it('безопасно игнорирует устаревшие записи других провайдеров', () => {
+    const now = new Date(2026, 10, 30, 15, 0, 0).getTime();
+    const legacyRecord = {
+      conversationId: 'legacy:1',
+      provider: 'LegacyProvider',
+      title: 'Old chat',
+      selectedModelId: 'legacy-model',
+      inputTokens: 999,
+      outputTokens: 999,
+      totalTokens: 1998,
+      userMessages: 1,
+      aiResponses: 1,
+      inputCostEur: 1,
+      outputCostEur: 1,
+      totalCostEur: 2,
+      createdAt: now,
+      updatedAt: now,
+      messages: [],
+    } as unknown as StoredConversation;
+
+    const summary = buildDashboardSummary([legacyRecord], now);
+    expect(summary.totalConversations).toBe(0);
+    expect(summary.totalEstimatedCostEur).toBe(0);
+    expect(summary.totalTokens).toBe(0);
   });
 });

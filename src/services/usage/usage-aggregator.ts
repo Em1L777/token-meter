@@ -1,10 +1,5 @@
 import { StoredConversation } from '../../types/conversation';
-import {
-  DailySpendPoint,
-  DashboardSummary,
-  ProviderBreakdownItem,
-} from '../../types/usage';
-import { ProviderType } from '../../types/widget';
+import { DailySpendPoint, DashboardSummary } from '../../types/usage';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -29,20 +24,8 @@ function getStartOfLocalDay(timestamp: number): number {
   return d.getTime();
 }
 
-function createEmptyProviderStats(provider: ProviderType): ProviderBreakdownItem {
-  return {
-    provider,
-    conversationsCount: 0,
-    messagesCount: 0,
-    inputTokens: 0,
-    outputTokens: 0,
-    totalTokens: 0,
-    estimatedCostEur: 0,
-  };
-}
-
 /**
- * Агрегирует список сохранённых диалогов в сводку для Dashboard.
+ * Агрегирует список сохранённых диалогов Gemini в сводку для Dashboard.
  */
 export function buildDashboardSummary(
   conversations: StoredConversation[],
@@ -56,15 +39,11 @@ export function buildDashboardSummary(
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
   let totalMessages = 0;
+  let totalConversations = 0;
 
   let todayEur = 0;
   let thisWeekEur = 0;
   let thisMonthEur = 0;
-
-  const providers: Record<ProviderType, ProviderBreakdownItem> = {
-    ChatGPT: createEmptyProviderStats('ChatGPT'),
-    Gemini: createEmptyProviderStats('Gemini'),
-  };
 
   // Инициализируем 7 дней (от 6 дней назад до сегодня включительно)
   const dailyMap = new Map<string, DailySpendPoint>();
@@ -75,27 +54,21 @@ export function buildDashboardSummary(
       dateKey: key,
       label: formatShortDateLabel(dayTs),
       totalCostEur: 0,
-      chatGptCostEur: 0,
-      geminiCostEur: 0,
       totalTokens: 0,
     });
   }
 
   for (const conv of conversations) {
+    // Игнорируем возможные устаревшие записи других провайдеров
+    if (!conv || conv.provider !== 'Gemini') {
+      continue;
+    }
+
+    totalConversations += 1;
     totalEstimatedCostEur += conv.totalCostEur;
     totalInputTokens += conv.inputTokens;
     totalOutputTokens += conv.outputTokens;
     totalMessages += conv.userMessages + conv.aiResponses;
-
-    const providerBucket = providers[conv.provider];
-    if (providerBucket) {
-      providerBucket.conversationsCount += 1;
-      providerBucket.messagesCount += conv.userMessages + conv.aiResponses;
-      providerBucket.inputTokens += conv.inputTokens;
-      providerBucket.outputTokens += conv.outputTokens;
-      providerBucket.totalTokens += conv.totalTokens;
-      providerBucket.estimatedCostEur += conv.totalCostEur;
-    }
 
     // Распределяем расходы по временным периодам и дням на основе timestamp сообщений
     for (const msg of conv.messages) {
@@ -117,11 +90,6 @@ export function buildDashboardSummary(
       if (dayPoint) {
         dayPoint.totalCostEur += msgCost;
         dayPoint.totalTokens += msg.tokenCount;
-        if (conv.provider === 'ChatGPT') {
-          dayPoint.chatGptCostEur += msgCost;
-        } else if (conv.provider === 'Gemini') {
-          dayPoint.geminiCostEur += msgCost;
-        }
       }
     }
   }
@@ -131,7 +99,7 @@ export function buildDashboardSummary(
     totalInputTokens,
     totalOutputTokens,
     totalTokens: totalInputTokens + totalOutputTokens,
-    totalConversations: conversations.length,
+    totalConversations,
     totalMessages,
     periods: {
       todayEur,
@@ -139,7 +107,6 @@ export function buildDashboardSummary(
       thisMonthEur,
       allTimeEur: totalEstimatedCostEur,
     },
-    providers,
     last7Days: Array.from(dailyMap.values()),
   };
 }

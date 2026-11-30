@@ -61,6 +61,8 @@ export function evaluateConversation(
       name: m.modelName,
       provider: m.provider,
       isConfigured: m.isConfigured,
+      inputPricePer1MUsd: m.inputPricePer1MUsd,
+      outputPricePer1MUsd: m.outputPricePer1MUsd,
     })),
     inputTokens,
     outputTokens,

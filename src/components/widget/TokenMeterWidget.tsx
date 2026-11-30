@@ -18,6 +18,18 @@ export const TokenMeterWidget: React.FC<TokenMeterWidgetProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [position, setPosition] = useState<WidgetPosition | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isDark, setIsDark] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<{
@@ -171,7 +183,7 @@ export const TokenMeterWidget: React.FC<TokenMeterWidgetProps> = ({
       ref={containerRef}
       onPointerDown={handlePointerDown}
       style={style}
-      className="fixed z-[2147483647] font-sans antialiased"
+      className={`fixed z-[2147483647] font-sans antialiased ${isDark ? 'dark' : ''}`}
     >
       {isExpanded ? (
         <ExpandedWidget

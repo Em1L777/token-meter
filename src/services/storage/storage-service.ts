@@ -44,8 +44,8 @@ export class StorageService {
   }
 
   /**
-   * Возвращает список моделей и тарифов.
-   * При первом запуске инициализирует хранилище стартовым списком DEFAULT_MODELS.
+   * Возвращает список моделей и тарифов Gemini.
+   * При первом запуске или наличии устаревших провайдеров безопасно мигрирует к DEFAULT_MODELS.
    */
   public async getPricingModels(): Promise<ModelPricing[]> {
     const stored = await this.getRaw<ModelPricing[]>(STORAGE_KEYS.PRICING_CONFIG);
@@ -53,7 +53,18 @@ export class StorageService {
       await this.setRaw({ [STORAGE_KEYS.PRICING_CONFIG]: DEFAULT_MODELS });
       return [...DEFAULT_MODELS];
     }
-    return stored;
+
+    const geminiOnly = stored.filter((model) => model && model.provider === 'Gemini');
+    if (geminiOnly.length === 0) {
+      await this.setRaw({ [STORAGE_KEYS.PRICING_CONFIG]: DEFAULT_MODELS });
+      return [...DEFAULT_MODELS];
+    }
+
+    if (geminiOnly.length !== stored.length) {
+      await this.setRaw({ [STORAGE_KEYS.PRICING_CONFIG]: geminiOnly });
+    }
+
+    return geminiOnly;
   }
 
   /**
@@ -64,11 +75,24 @@ export class StorageService {
   }
 
   /**
-   * Возвращает словарь всех сохранённых диалогов (ключ — conversationId).
+   * Возвращает словарь сохранённых диалогов Gemini (ключ — conversationId).
+   * Устаревшие записи других провайдеров безопасно игнорируются.
    */
   public async getAllConversations(): Promise<ConversationsMap> {
-    const stored = await this.getRaw<ConversationsMap>(STORAGE_KEYS.CONVERSATIONS);
-    return stored && typeof stored === 'object' ? stored : {};
+    const stored = await this.getRaw<Record<string, StoredConversation | undefined>>(
+      STORAGE_KEYS.CONVERSATIONS
+    );
+    if (!stored || typeof stored !== 'object') {
+      return {};
+    }
+
+    const sanitized: ConversationsMap = {};
+    for (const [id, conv] of Object.entries(stored)) {
+      if (conv && conv.provider === 'Gemini') {
+        sanitized[id] = conv;
+      }
+    }
+    return sanitized;
   }
 
   /**

@@ -1,20 +1,8 @@
-import { ProviderType } from './widget';
-
 export interface PeriodUsageStats {
   todayEur: number;
   thisWeekEur: number;
   thisMonthEur: number;
   allTimeEur: number;
-}
-
-export interface ProviderBreakdownItem {
-  provider: ProviderType;
-  conversationsCount: number;
-  messagesCount: number;
-  inputTokens: number;
-  outputTokens: number;
-  totalTokens: number;
-  estimatedCostEur: number;
 }
 
 export interface DailySpendPoint {
@@ -23,8 +11,6 @@ export interface DailySpendPoint {
   /** Короткая подпись для оси X (например, "30 ноя") */
   label: string;
   totalCostEur: number;
-  chatGptCostEur: number;
-  geminiCostEur: number;
   totalTokens: number;
 }
 
@@ -36,6 +22,5 @@ export interface DashboardSummary {
   totalConversations: number;
   totalMessages: number;
   periods: PeriodUsageStats;
-  providers: Record<ProviderType, ProviderBreakdownItem>;
   last7Days: DailySpendPoint[];
 }

@@ -17,9 +17,9 @@ export const CompactWidget: React.FC<CompactWidgetProps> = ({
       type="button"
       onClick={onExpand}
       title="Развернуть TokenMeter"
-      className="group flex items-center gap-2.5 rounded-full border border-zinc-700/80 bg-zinc-900/95 px-3.5 py-2 text-zinc-100 shadow-lg shadow-black/40 backdrop-blur-md transition-all duration-150 hover:border-emerald-500/60 hover:bg-zinc-800/95 active:scale-95 cursor-pointer select-none"
+      className="group flex items-center gap-2 rounded-full border border-zinc-200/90 bg-white/95 px-3.5 py-2 text-zinc-900 shadow-lg shadow-zinc-900/10 backdrop-blur-md transition-all duration-150 hover:border-sky-500/50 hover:bg-zinc-50 active:scale-95 cursor-pointer select-none dark:border-zinc-700/80 dark:bg-zinc-900/95 dark:text-zinc-100 dark:shadow-black/40 dark:hover:border-sky-400/50 dark:hover:bg-zinc-800/95"
     >
-      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+      <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-sky-500/20 to-emerald-500/20 text-sky-600 dark:text-sky-400">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -30,15 +30,15 @@ export const CompactWidget: React.FC<CompactWidgetProps> = ({
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"
+            d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"
           />
         </svg>
         {hasWarning && (
-          <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400" />
+          <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white dark:ring-zinc-900" />
         )}
       </span>
 
-      <span className="font-mono text-xs font-semibold tracking-tight text-emerald-400">
+      <span className="font-mono text-xs font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100">
         {formatCurrencyEur(totalCostEur)}
       </span>
     </button>

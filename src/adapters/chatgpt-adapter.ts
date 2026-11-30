@@ -97,7 +97,7 @@ private parseModernLayout(roleHeadings: Element[]): ParsedMessage[] {
     const messages: ParsedMessage[] = [];
     const seenIds = new Set<string>();
 
-    roleHeadings.forEach((heading, index) => {
+    roleHeadings.forEach((heading) => {
       const roleAttr = heading.getAttribute('data-conversation-role');
       if (roleAttr !== 'user' && roleAttr !== 'assistant') {
         return;
@@ -111,20 +111,6 @@ private parseModernLayout(roleHeadings: Element[]): ParsedMessage[] {
 
       if (!block) return;
 
-      const unitEl = block.hasAttribute('data-chatgpt-search-message-ids')
-        ? block
-        : block.querySelector('[data-chatgpt-search-message-ids]');
-
-      const rawId =
-        unitEl?.getAttribute('data-chatgpt-search-message-ids')?.split(' ')[0] ||
-        block.getAttribute('data-chatgpt-search-unit-key') ||
-        block.querySelector('[data-response-body]')?.getAttribute('data-response-body') ||
-        heading.closest('[data-turn-key]')?.getAttribute('data-turn-key') ||
-        `msg-${index}-${role}`;
-
-      if (seenIds.has(rawId)) return;
-      seenIds.add(rawId);
-
       const text = this.extractCleanText(block, role);
       const attachmentCount =
         role === 'user'
@@ -132,6 +118,26 @@ private parseModernLayout(roleHeadings: Element[]): ParsedMessage[] {
           : 0;
 
       if (!text && attachmentCount === 0) return;
+
+      // data-turn-key присутствует сразу и не меняется при гидратации или редактировании
+      const turnKey = heading
+        .closest('[data-turn-key]')
+        ?.getAttribute('data-turn-key');
+
+      const unitEl = block.hasAttribute('data-chatgpt-search-message-ids')
+        ? block
+        : block.querySelector('[data-chatgpt-search-message-ids]');
+
+      const contentSignature = `${role}:${text.length}:${text.slice(0, 48)}`;
+
+      const rawId =
+        (turnKey ? `${turnKey}:${role}` : null) ||
+        unitEl?.getAttribute('data-chatgpt-search-message-ids')?.split(' ')[0] ||
+        block.querySelector('[data-response-body]')?.getAttribute('data-response-body') ||
+        contentSignature;
+
+      if (seenIds.has(rawId)) return;
+      seenIds.add(rawId);
 
       messages.push({
         id: rawId,

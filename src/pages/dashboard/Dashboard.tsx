@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useUsageStats } from '../../hooks/useUsageStats';
+import { computeTotalCostUsd } from '../../utils/export-report';
 import { formatCurrencyEur } from '../../utils/format-currency';
 import { formatNumber } from '../../utils/format-number';
+import { ExportReportDropdown } from './ExportReportDropdown';
 import { PricingSettings } from './PricingSettings';
 import { UsageChart } from './UsageChart';
+import { UsageEquivalentsCard } from './UsageEquivalentsCard';
 
 const THEME_STORAGE_KEY = 'tokenmeter_dashboard_theme';
 
@@ -20,10 +23,17 @@ export const Dashboard: React.FC = () => {
     isLoading,
     conversations,
     models,
+    coffeePriceUsd,
     summary,
     saveModels,
+    saveCoffeePriceUsd,
     clearHistory,
   } = useUsageStats();
+
+  const totalCostUsd = useMemo(
+    () => computeTotalCostUsd(conversations, models),
+    [conversations, models]
+  );
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -86,6 +96,12 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <ExportReportDropdown
+                conversations={conversations}
+                models={models}
+                totalMessages={summary.totalMessages}
+              />
+
               <button
                 type="button"
                 onClick={() => setIsDark((prev) => !prev)}
@@ -156,6 +172,14 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
           </section>
+
+          {/* Real-world cost & eco equivalents (Dashboard only) */}
+          <UsageEquivalentsCard
+            totalCostUsd={totalCostUsd}
+            totalTokens={summary.totalTokens}
+            coffeePriceUsd={coffeePriceUsd}
+            onSaveCoffeePriceUsd={saveCoffeePriceUsd}
+          />
 
           {/* Split: Current (latest) chat and Period Totals + Input/Output balance */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

@@ -8,15 +8,19 @@ import { StoredConversation } from '../types/conversation';
 import { ModelPricing } from '../types/pricing';
 import { DashboardSummary } from '../types/usage';
 
+import { DEFAULT_COFFEE_PRICE_USD } from '../utils/equivalents';
+
 export function useUsageStats() {
   const [conversations, setConversations] = useState<StoredConversation[]>([]);
   const [models, setModels] = useState<ModelPricing[]>([]);
+  const [coffeePriceUsd, setCoffeePriceUsd] = useState<number>(DEFAULT_COFFEE_PRICE_USD);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadData = useCallback(async () => {
-    const [convMap, pricingModels] = await Promise.all([
+    const [convMap, pricingModels, storedCoffeePrice] = await Promise.all([
       storageService.getAllConversations(),
       storageService.getPricingModels(),
+      storageService.getCoffeePriceUsd(),
     ]);
 
     const sortedConversations = Object.values(convMap).sort(
@@ -25,6 +29,7 @@ export function useUsageStats() {
 
     setConversations(sortedConversations);
     setModels(pricingModels);
+    setCoffeePriceUsd(storedCoffeePrice);
     setIsLoading(false);
   }, []);
 
@@ -38,7 +43,8 @@ export function useUsageStats() {
       if (
         areaName === 'local' &&
         (changes[STORAGE_KEYS.CONVERSATIONS] ||
-          changes[STORAGE_KEYS.PRICING_CONFIG])
+          changes[STORAGE_KEYS.PRICING_CONFIG] ||
+          changes[STORAGE_KEYS.COFFEE_PRICE_USD])
       ) {
         loadData();
       }
@@ -68,6 +74,12 @@ export function useUsageStats() {
     []
   );
 
+  const saveCoffeePriceUsd = useCallback(async (priceUsd: number) => {
+    const saved = await storageService.saveCoffeePriceUsd(priceUsd);
+    setCoffeePriceUsd(saved);
+    return saved;
+  }, []);
+
   const clearHistory = useCallback(async () => {
     await storageService.clearAllConversations();
     setConversations([]);
@@ -77,8 +89,10 @@ export function useUsageStats() {
     isLoading,
     conversations,
     models,
+    coffeePriceUsd,
     summary,
     saveModels,
+    saveCoffeePriceUsd,
     clearHistory,
   };
 }

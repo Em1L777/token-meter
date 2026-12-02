@@ -1,10 +1,16 @@
 import { StoredConversation } from '../../types/conversation';
 import { ModelPricing } from '../../types/pricing';
+import {
+  DEFAULT_COFFEE_PRICE_USD,
+  MIN_COFFEE_PRICE_USD,
+  normalizeCoffeePriceUsd,
+} from '../../utils/equivalents';
 import { DEFAULT_MODELS } from '../pricing/pricing-config';
 
 export const STORAGE_KEYS = {
   CONVERSATIONS: 'tokenmeter_conversations',
   PRICING_CONFIG: 'tokenmeter_pricing_config',
+  COFFEE_PRICE_USD: 'tokenmeter_coffee_price_usd',
 } as const;
 
 export type ConversationsMap = Record<string, StoredConversation>;
@@ -121,6 +127,26 @@ export class StorageService {
    */
   public async clearAllConversations(): Promise<void> {
     await this.setRaw({ [STORAGE_KEYS.CONVERSATIONS]: {} });
+  }
+
+  /**
+   * Returns the configured coffee reference price in USD (default $2.50, min $0.10).
+   */
+  public async getCoffeePriceUsd(): Promise<number> {
+    const stored = await this.getRaw<number>(STORAGE_KEYS.COFFEE_PRICE_USD);
+    if (typeof stored !== 'number' || !Number.isFinite(stored) || stored < MIN_COFFEE_PRICE_USD) {
+      return DEFAULT_COFFEE_PRICE_USD;
+    }
+    return normalizeCoffeePriceUsd(stored);
+  }
+
+  /**
+   * Persists the user's configured coffee reference price in USD.
+   */
+  public async saveCoffeePriceUsd(priceUsd: number): Promise<number> {
+    const normalized = normalizeCoffeePriceUsd(priceUsd);
+    await this.setRaw({ [STORAGE_KEYS.COFFEE_PRICE_USD]: normalized });
+    return normalized;
   }
 }
 

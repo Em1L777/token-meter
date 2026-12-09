@@ -7,6 +7,7 @@ export interface ModelOption {
   isConfigured: boolean;
   inputPricePer1MUsd: number;
   outputPricePer1MUsd: number;
+  imageOutputPriceUsd?: number;
 }
 
 export interface WidgetMetrics {
@@ -18,6 +19,7 @@ export interface WidgetMetrics {
   totalTokens: number;
   userMessages: number;
   aiResponses: number;
+  generatedImageCount?: number;
   inputCostEur: number;
   outputCostEur: number;
   totalCostEur: number;

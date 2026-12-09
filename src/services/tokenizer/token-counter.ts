@@ -7,6 +7,11 @@ import { encode } from 'gpt-tokenizer';
 export const TOKENS_PER_ATTACHMENT = 750;
 
 /**
+ * Standard 1K (1024x1024) Gemini native image output token equivalent.
+ */
+export const TOKENS_PER_GENERATED_IMAGE = 1120;
+
+/**
  * Резервный коэффициент (символов на токен), если BPE-кодировщик столкнётся с ошибкой.
  */
 const FALLBACK_CHARS_PER_TOKEN = 3.5;
@@ -14,11 +19,13 @@ const FALLBACK_CHARS_PER_TOKEN = 3.5;
 export interface TokenCountInput {
   text: string;
   attachmentCount?: number;
+  generatedImageCount?: number;
 }
 
 export interface TokenCountResult {
   textTokens: number;
   attachmentTokens: number;
+  generatedImageTokens: number;
   totalTokens: number;
   isFallbackUsed: boolean;
 }
@@ -73,16 +80,28 @@ export function estimateAttachmentTokens(attachmentCount: number = 0): number {
 }
 
 /**
- * Комплексный подсчёт токенов для одного сообщения (текст + вложения).
+ * Estimates output token equivalent for AI-generated images.
+ */
+export function estimateGeneratedImageTokens(generatedImageCount: number = 0): number {
+  if (!Number.isFinite(generatedImageCount) || generatedImageCount <= 0) {
+    return 0;
+  }
+  return Math.floor(generatedImageCount) * TOKENS_PER_GENERATED_IMAGE;
+}
+
+/**
+ * Комплексный подсчёт токенов для одного сообщения (текст + вложения + сгенерированные изображения).
  */
 export function countMessageTokens(input: TokenCountInput): TokenCountResult {
   const { tokens: textTokens, isFallbackUsed } = countTextTokens(input.text);
   const attachmentTokens = estimateAttachmentTokens(input.attachmentCount);
+  const generatedImageTokens = estimateGeneratedImageTokens(input.generatedImageCount);
 
   return {
     textTokens,
     attachmentTokens,
-    totalTokens: textTokens + attachmentTokens,
+    generatedImageTokens,
+    totalTokens: textTokens + attachmentTokens + generatedImageTokens,
     isFallbackUsed,
   };
 }

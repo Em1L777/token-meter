@@ -10,6 +10,8 @@ export interface ParsedMessage {
   text: string;
   /** Количество прикреплённых файлов или изображений */
   attachmentCount: number;
+  /** Number of AI-generated images inside an assistant turn (0 for user turns) */
+  generatedImageCount?: number;
   /** Посчитанные токены (заполняется MessageService) */
   tokenCount?: number;
 }

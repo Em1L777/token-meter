@@ -74,6 +74,7 @@ describe('export-report', () => {
         totalMessages: 2,
         totalInputTokens: 100,
         totalOutputTokens: 250,
+        totalGeneratedImages: 0,
         totalEstimatedCostUsd: 0.4,
       });
 
@@ -89,6 +90,7 @@ describe('export-report', () => {
             role: 'user',
             inputTokens: 100,
             outputTokens: 0,
+            generatedImages: 0,
             estimatedCostUsd: 0.1,
           },
           {
@@ -96,6 +98,7 @@ describe('export-report', () => {
             role: 'assistant',
             inputTokens: 0,
             outputTokens: 250,
+            generatedImages: 0,
             estimatedCostUsd: 0.3,
           },
         ],
@@ -114,7 +117,7 @@ describe('export-report', () => {
       const withoutBom = csv.slice(1);
       const firstLine = withoutBom.split('\r\n')[0];
       expect(firstLine).toBe(
-        'conversationId,conversationTitle,model,messageIndex,messageId,role,tokens,estimatedCostUsd,updatedAt'
+        'conversationId,conversationTitle,model,messageIndex,messageId,role,tokens,generatedImages,estimatedCostUsd,updatedAt'
       );
     });
 
@@ -151,7 +154,7 @@ describe('export-report', () => {
       const lines = csv.slice(1).split('\r\n');
       expect(lines).toHaveLength(2);
       expect(lines[1]).toBe(
-        'gemini:legacy-1,Legacy Chat,gemini-2.5-flash,0,gemini:legacy-1:summary,summary,1000,0.5,2026-12-02T10:00:00.000Z'
+        'gemini:legacy-1,Legacy Chat,gemini-2.5-flash,0,gemini:legacy-1:summary,summary,1000,0,0.5,2026-12-02T10:00:00.000Z'
       );
     });
   });

@@ -151,7 +151,14 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
               Model
             </span>
             {selectedModel && (
-              <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+              <span
+                title={
+                  selectedModel.imageOutputPriceUsd
+                    ? `Image output: $${selectedModel.imageOutputPriceUsd.toFixed(3)}/img (1,120 tok/img)`
+                    : undefined
+                }
+                className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400"
+              >
                 {selectedModel.isConfigured
                   ? `${formatPricePer1M(selectedModel.inputPricePer1MUsd)} / ${formatPricePer1M(selectedModel.outputPricePer1MUsd)} per 1M`
                   : 'Pricing not set'}
@@ -176,6 +183,9 @@ export const ExpandedWidget: React.FC<ExpandedWidgetProps> = ({
         <div className="flex items-center justify-between pt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
           <span>
             {metrics.userMessages} user · {metrics.aiResponses} AI
+            {(metrics.generatedImageCount ?? 0) > 0
+              ? ` · ${formatNumber(metrics.generatedImageCount ?? 0)} img`
+              : ''}
           </span>
           <span>Approximate · Local</span>
         </div>

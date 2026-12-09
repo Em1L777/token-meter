@@ -21,6 +21,7 @@ export interface DashboardSummary {
   totalTokens: number;
   totalConversations: number;
   totalMessages: number;
+  totalGeneratedImages: number;
   periods: PeriodUsageStats;
   last7Days: DailySpendPoint[];
 }

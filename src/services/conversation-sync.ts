@@ -66,6 +66,7 @@ export class ConversationSyncService {
         totalTokens: existing.totalTokens,
         userMessages: existing.userMessages,
         aiResponses: existing.aiResponses,
+        generatedImageCount: existing.totalGeneratedImages ?? 0,
         inputCostEur: existing.inputCostEur,
         outputCostEur: existing.outputCostEur,
         totalCostEur: existing.totalCostEur,
@@ -79,20 +80,28 @@ export class ConversationSyncService {
     const currentVisibleMessages: StoredMessage[] = evaluated.enrichedMessages.map(
       (msg) => {
         const tokenCount = msg.tokenCount ?? 0;
+        const generatedImageCount =
+          msg.role === 'assistant' ? Math.max(0, msg.generatedImageCount ?? 0) : 0;
         const msgCost = calculateTokenCost({
           inputTokens: msg.role === 'user' ? tokenCount : 0,
           outputTokens: msg.role === 'assistant' ? tokenCount : 0,
+          generatedImageCount,
           pricing: selectedPricing,
         });
 
         const prev = previousMessagesMap.get(msg.id);
         const timestamp =
-          prev && prev.tokenCount === tokenCount ? prev.timestamp : now;
+          prev &&
+          prev.tokenCount === tokenCount &&
+          (prev.generatedImageCount ?? 0) === generatedImageCount
+            ? prev.timestamp
+            : now;
 
         return {
           id: msg.id,
           role: msg.role,
           tokenCount,
+          ...(generatedImageCount > 0 ? { generatedImageCount } : {}),
           estimatedCostEur: msgCost.totalCostEur,
           timestamp,
         };
@@ -104,11 +113,14 @@ export class ConversationSyncService {
     let totalOutputTokens = 0;
     let totalUserMessages = 0;
     let totalAiResponses = 0;
+    let totalGeneratedImages = 0;
 
     const recalculatedMessages: StoredMessage[] = currentVisibleMessages.map((msg) => {
+      const msgImages = msg.role === 'assistant' ? (msg.generatedImageCount ?? 0) : 0;
       const msgCost = calculateTokenCost({
         inputTokens: msg.role === 'user' ? msg.tokenCount : 0,
         outputTokens: msg.role === 'assistant' ? msg.tokenCount : 0,
+        generatedImageCount: msgImages,
         pricing: selectedPricing,
       });
 
@@ -118,6 +130,7 @@ export class ConversationSyncService {
       } else {
         totalOutputTokens += msg.tokenCount;
         totalAiResponses += 1;
+        totalGeneratedImages += msgImages;
       }
 
       return {
@@ -129,6 +142,7 @@ export class ConversationSyncService {
     const totalCost = calculateTokenCost({
       inputTokens: totalInputTokens,
       outputTokens: totalOutputTokens,
+      generatedImageCount: totalGeneratedImages,
       pricing: selectedPricing,
     });
 
@@ -148,6 +162,7 @@ export class ConversationSyncService {
       totalTokens: totalInputTokens + totalOutputTokens,
       userMessages: totalUserMessages,
       aiResponses: totalAiResponses,
+      totalGeneratedImages,
       inputCostEur: totalCost.inputCostEur,
       outputCostEur: totalCost.outputCostEur,
       totalCostEur: totalCost.totalCostEur,
@@ -164,6 +179,7 @@ export class ConversationSyncService {
       totalTokens: conversationRecord.totalTokens,
       userMessages: conversationRecord.userMessages,
       aiResponses: conversationRecord.aiResponses,
+      generatedImageCount: totalGeneratedImages,
       inputCostEur: conversationRecord.inputCostEur,
       outputCostEur: conversationRecord.outputCostEur,
       totalCostEur: conversationRecord.totalCostEur,

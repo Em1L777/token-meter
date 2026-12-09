@@ -40,6 +40,7 @@ export function buildDashboardSummary(
   let totalOutputTokens = 0;
   let totalMessages = 0;
   let totalConversations = 0;
+  let totalGeneratedImages = 0;
 
   let todayEur = 0;
   let thisWeekEur = 0;
@@ -69,6 +70,16 @@ export function buildDashboardSummary(
     totalInputTokens += conv.inputTokens;
     totalOutputTokens += conv.outputTokens;
     totalMessages += conv.userMessages + conv.aiResponses;
+
+    const convImagesFromMessages = (conv.messages ?? []).reduce(
+      (sum, msg) => sum + (msg.generatedImageCount ?? 0),
+      0
+    );
+    totalGeneratedImages +=
+      typeof conv.totalGeneratedImages === 'number' &&
+      Number.isFinite(conv.totalGeneratedImages)
+        ? conv.totalGeneratedImages
+        : convImagesFromMessages;
 
     // Распределяем расходы по временным периодам и дням на основе timestamp сообщений
     for (const msg of conv.messages) {
@@ -101,6 +112,7 @@ export function buildDashboardSummary(
     totalTokens: totalInputTokens + totalOutputTokens,
     totalConversations,
     totalMessages,
+    totalGeneratedImages,
     periods: {
       todayEur,
       thisWeekEur,

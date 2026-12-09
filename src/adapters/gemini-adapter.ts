@@ -31,6 +31,34 @@ const GEMINI_SELECTORS = {
     'img.preview-image',
     '.file-preview-container',
   ].join(', '),
+  /** Containers that hold AI-generated images in assistant responses */
+  generatedImageContainers: [
+    'generated-image',
+    '[data-test-id*="generated-image"]',
+    'single-image',
+    'response-container-content',
+    '.response-container-content',
+    '.generated-image-container',
+    '[data-test-id="image-container"]',
+  ].join(', '),
+  /** Explicit generated-image wrapper elements */
+  generatedImageDirectContainers: 'generated-image, [data-test-id*="generated-image"]',
+  /** Ancestors whose descendant images are UI chrome rather than generated media */
+  imageExcludedAncestors: [
+    'button',
+    '.action-buttons',
+    '.response-footer',
+    '[role="toolbar"]',
+    'mat-icon',
+    'svg',
+    '.avatar',
+    '[data-test-id*="avatar"]',
+    '[data-test-id*="icon"]',
+    '.cdk-visually-hidden',
+    '.sr-only',
+    '[aria-hidden="true"]',
+    'user-query',
+  ].join(', '),
   /** Индикаторы активной генерации ответа */
   generatingIndicators: [
     'button[aria-label*="Stop"]',
@@ -88,28 +116,33 @@ export class GeminiAdapter implements SiteAdapter {
 
       if (!role) return;
 
-      const rawId =
-        node.getAttribute('id') ||
-        node.getAttribute('data-turn-id') ||
-        node.closest('[data-test-id^="conversation-turn"]')?.getAttribute('id') ||
-        `gemini-msg-${index}-${role}`;
-
-      if (seenIds.has(rawId)) return;
-      seenIds.add(rawId);
-
       const text = this.extractCleanText(node, role);
       const attachmentCount =
         role === 'user'
           ? node.querySelectorAll(GEMINI_SELECTORS.attachments).length
           : 0;
+      const generatedImageCount =
+        role === 'assistant' ? this.countGeneratedImages(node) : 0;
 
-      if (!text && attachmentCount === 0) return;
+      if (!text && attachmentCount === 0 && generatedImageCount === 0) return;
+
+      const fallbackSuffix =
+        !text && generatedImageCount > 0 ? `-img-${generatedImageCount}` : '';
+      const rawId =
+        node.getAttribute('id') ||
+        node.getAttribute('data-turn-id') ||
+        node.closest('[data-test-id^="conversation-turn"]')?.getAttribute('id') ||
+        `gemini-msg-${index}-${role}${fallbackSuffix}`;
+
+      if (seenIds.has(rawId)) return;
+      seenIds.add(rawId);
 
       messages.push({
         id: rawId,
         role,
         text,
         attachmentCount,
+        ...(role === 'assistant' ? { generatedImageCount } : {}),
       });
     });
 
@@ -143,6 +176,104 @@ export class GeminiAdapter implements SiteAdapter {
     });
 
     return parts.join('\n').trim();
+  }
+
+  private countGeneratedImages(container: Element): number {
+    let count = 0;
+    const containersWithImages = new Set<Element>();
+
+    const imgs = Array.from(container.querySelectorAll('img'));
+    for (const img of imgs) {
+      if (this.isExcludedImage(img)) continue;
+
+      const inMediaContainer = Boolean(
+        img.closest(GEMINI_SELECTORS.generatedImageContainers)
+      );
+      const src = (img.getAttribute('src') ?? '').trim();
+      const hasGeneratedMediaSrc =
+        src.startsWith('blob:') ||
+        src.startsWith('data:image/') ||
+        src.includes('lh3.googleusercontent.com') ||
+        src.includes('gstatic.com');
+
+      if (!inMediaContainer && !hasGeneratedMediaSrc) continue;
+
+      count += 1;
+      const directContainer = img.closest(
+        GEMINI_SELECTORS.generatedImageDirectContainers
+      );
+      if (directContainer) {
+        containersWithImages.add(directContainer);
+      }
+    }
+
+    // Fallback for generated-image containers that do not render an <img> child
+    const directContainers = Array.from(
+      container.querySelectorAll(GEMINI_SELECTORS.generatedImageDirectContainers)
+    );
+    for (const el of directContainers) {
+      if (containersWithImages.has(el)) continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      if (el.closest(GEMINI_SELECTORS.imageExcludedAncestors)) continue;
+      if (el.querySelectorAll('img').length > 0) continue;
+      count += 1;
+    }
+
+    return count;
+  }
+
+  private isExcludedImage(img: Element): boolean {
+    if (img.getAttribute('aria-hidden') === 'true') return true;
+    if (img.closest(GEMINI_SELECTORS.imageExcludedAncestors)) return true;
+
+    const className = img.getAttribute('class') ?? '';
+    const alt = img.getAttribute('alt') ?? '';
+    if (/\b(avatar|icon|logo|badge|emoji|sparkle|profile)\b/i.test(`${className} ${alt}`)) {
+      return true;
+    }
+
+    const src = (img.getAttribute('src') ?? '').trim();
+    const srcWithoutQuery = src.split('?')[0].toLowerCase();
+    if (
+      srcWithoutQuery.endsWith('.svg') ||
+      /(\b|_)(avatar|icon|logo|sparkle|favicon)(\b|_)/i.test(src)
+    ) {
+      return true;
+    }
+
+    const htmlImg = img as HTMLImageElement;
+    const widthCandidates = [
+      this.parseDimensionPx(img.getAttribute('width')),
+      this.parseDimensionPx(htmlImg.style?.width),
+      htmlImg.naturalWidth > 0 ? htmlImg.naturalWidth : null,
+      htmlImg.clientWidth > 0 ? htmlImg.clientWidth : null,
+    ];
+    const heightCandidates = [
+      this.parseDimensionPx(img.getAttribute('height')),
+      this.parseDimensionPx(htmlImg.style?.height),
+      htmlImg.naturalHeight > 0 ? htmlImg.naturalHeight : null,
+      htmlImg.clientHeight > 0 ? htmlImg.clientHeight : null,
+    ];
+
+    if (
+      widthCandidates.some((w) => w !== null && w > 0 && w < 64) ||
+      heightCandidates.some((h) => h !== null && h > 0 && h < 64)
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private parseDimensionPx(raw: string | null | undefined): number | null {
+    if (!raw) return null;
+    const trimmed = raw.trim().toLowerCase();
+    if (!trimmed) return null;
+    if (/^\d+(\.\d+)?(px)?$/.test(trimmed)) {
+      const parsed = Number.parseFloat(trimmed);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
   }
 
   private extractTitle(root: ParentNode): string {

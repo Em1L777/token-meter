@@ -5,6 +5,7 @@ export interface StoredMessage {
   id: string;
   role: MessageRole;
   tokenCount: number;
+  generatedImageCount?: number;
   estimatedCostEur: number;
   timestamp: number;
 }
@@ -20,6 +21,7 @@ export interface StoredConversation {
   totalTokens: number;
   userMessages: number;
   aiResponses: number;
+  totalGeneratedImages?: number;
   inputCostEur: number;
   outputCostEur: number;
   totalCostEur: number;

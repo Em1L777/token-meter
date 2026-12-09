@@ -6,6 +6,10 @@ import {
   resolveModelPricing,
 } from '../src/services/pricing/pricing-config';
 import { calculateTokenCost } from '../src/services/pricing/pricing-engine';
+import {
+  TOKENS_PER_GENERATED_IMAGE,
+  countMessageTokens,
+} from '../src/services/tokenizer/token-counter';
 import { ModelPricing } from '../src/types/pricing';
 
 describe('Stage 4: Pricing Engine & Currency', () => {
@@ -85,5 +89,47 @@ describe('Stage 4: Pricing Engine & Currency', () => {
 
     expect(result.totalCostUsd).toBe(0);
     expect(result.totalCostEur).toBe(0);
+  });
+
+  it('добавляет 1,120 output токенов за изображение и считает стоимость по imageOutputPriceUsd', () => {
+    expect(TOKENS_PER_GENERATED_IMAGE).toBe(1120);
+
+    const tokenResult = countMessageTokens({
+      text: '',
+      generatedImageCount: 2,
+    });
+    expect(tokenResult.textTokens).toBe(0);
+    expect(tokenResult.generatedImageTokens).toBe(2240);
+    expect(tokenResult.totalTokens).toBe(2240);
+
+    const flashModel = resolveModelPricing(DEFAULT_MODELS, 'gemini-2.5-flash');
+    expect(flashModel.imageOutputPriceUsd).toBe(0.039);
+
+    // Image-only turn: 2 images = 2,240 output tokens, 0 text output tokens -> 2 * $0.039 = $0.078
+    const imageOnlyCost = calculateTokenCost({
+      inputTokens: 0,
+      outputTokens: 2240,
+      generatedImageCount: 2,
+      pricing: flashModel,
+    });
+    expect(imageOnlyCost.textOutputCostUsd).toBeCloseTo(0, 8);
+    expect(imageOnlyCost.imageOutputCostUsd).toBeCloseTo(0.078, 8);
+    expect(imageOnlyCost.outputCostUsd).toBeCloseTo(0.078, 8);
+    expect(imageOnlyCost.totalCostUsd).toBeCloseTo(0.078, 8);
+
+    // Mixed turn: 100,000 text output tokens + 1 image (1,120 tok) = 101,120 total output tokens on Pro
+    const proModel = resolveModelPricing(DEFAULT_MODELS, 'gemini-2.5-pro');
+    expect(proModel.imageOutputPriceUsd).toBe(0.067);
+
+    const mixedCost = calculateTokenCost({
+      inputTokens: 0,
+      outputTokens: 100_000 + TOKENS_PER_GENERATED_IMAGE,
+      generatedImageCount: 1,
+      pricing: proModel,
+    });
+    // 100,000 / 1M * $10.00 = $1.00; 1 * $0.067 = $0.067 -> $1.067
+    expect(mixedCost.textOutputCostUsd).toBeCloseTo(1.0, 8);
+    expect(mixedCost.imageOutputCostUsd).toBeCloseTo(0.067, 8);
+    expect(mixedCost.totalCostUsd).toBeCloseTo(1.067, 8);
   });
 });

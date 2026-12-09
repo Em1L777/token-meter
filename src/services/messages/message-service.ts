@@ -19,11 +19,16 @@ export function evaluateConversation(
   let outputTokens = 0;
   let userMessages = 0;
   let aiResponses = 0;
+  let generatedImageCount = 0;
 
   const enrichedMessages: ParsedMessage[] = snapshot.messages.map((msg) => {
+    const msgGeneratedImages =
+      msg.role === 'assistant' ? Math.max(0, msg.generatedImageCount ?? 0) : 0;
+
     const { totalTokens } = countMessageTokens({
       text: msg.text,
       attachmentCount: msg.attachmentCount,
+      generatedImageCount: msgGeneratedImages,
     });
 
     if (msg.role === 'user') {
@@ -32,6 +37,7 @@ export function evaluateConversation(
     } else {
       outputTokens += totalTokens;
       aiResponses += 1;
+      generatedImageCount += msgGeneratedImages;
     }
 
     return {
@@ -43,6 +49,7 @@ export function evaluateConversation(
   const cost = calculateTokenCost({
     inputTokens,
     outputTokens,
+    generatedImageCount,
     pricing: selectedPricing,
   });
 
@@ -63,12 +70,14 @@ export function evaluateConversation(
       isConfigured: m.isConfigured,
       inputPricePer1MUsd: m.inputPricePer1MUsd,
       outputPricePer1MUsd: m.outputPricePer1MUsd,
+      imageOutputPriceUsd: m.imageOutputPriceUsd,
     })),
     inputTokens,
     outputTokens,
     totalTokens: inputTokens + outputTokens,
     userMessages,
     aiResponses,
+    generatedImageCount,
     inputCostEur: cost.inputCostEur,
     outputCostEur: cost.outputCostEur,
     totalCostEur: cost.totalCostEur,

@@ -5,7 +5,7 @@ import {
   MIN_COFFEE_PRICE_USD,
   normalizeCoffeePriceUsd,
 } from '../../utils/equivalents';
-import { DEFAULT_MODELS } from '../pricing/pricing-config';
+import { DEFAULT_MODELS, getDefaultImageOutputPriceUsd } from '../pricing/pricing-config';
 
 export const STORAGE_KEYS = {
   CONVERSATIONS: 'tokenmeter_conversations',
@@ -66,11 +66,25 @@ export class StorageService {
       return [...DEFAULT_MODELS];
     }
 
-    if (geminiOnly.length !== stored.length) {
-      await this.setRaw({ [STORAGE_KEYS.PRICING_CONFIG]: geminiOnly });
+    const hydrated = geminiOnly.map((model) =>
+      typeof model.imageOutputPriceUsd === 'number'
+        ? model
+        : {
+            ...model,
+            imageOutputPriceUsd: model.isConfigured
+              ? getDefaultImageOutputPriceUsd(model.id)
+              : 0,
+          }
+    );
+
+    if (
+      geminiOnly.length !== stored.length ||
+      hydrated.some((m, i) => m !== geminiOnly[i])
+    ) {
+      await this.setRaw({ [STORAGE_KEYS.PRICING_CONFIG]: hydrated });
     }
 
-    return geminiOnly;
+    return hydrated;
   }
 
   /**

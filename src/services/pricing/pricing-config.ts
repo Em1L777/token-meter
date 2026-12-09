@@ -9,6 +9,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     modelName: 'Gemini 2.5 Flash',
     inputPricePer1MUsd: 0.15,
     outputPricePer1MUsd: 0.60,
+    imageOutputPriceUsd: 0.039,
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
@@ -20,6 +21,7 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     modelName: 'Gemini 2.5 Pro',
     inputPricePer1MUsd: 1.25,
     outputPricePer1MUsd: 10.0,
+    imageOutputPriceUsd: 0.067,
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
@@ -31,12 +33,24 @@ export const DEFAULT_MODELS: ModelPricing[] = [
     modelName: 'Gemini 2.0 Flash',
     inputPricePer1MUsd: 0.10,
     outputPricePer1MUsd: 0.40,
+    imageOutputPriceUsd: 0.039,
     usdToEurRate: DEFAULT_USD_TO_EUR_RATE,
     lastUpdated: '2026-11-30',
     isConfigured: true,
     pricingNote: 'Default pricing for Google Gemini 2.0 Flash.',
   },
 ];
+
+/**
+ * Returns the default per-image output price in USD for a given Gemini model ID.
+ */
+export function getDefaultImageOutputPriceUsd(modelId: string): number {
+  const preset = DEFAULT_MODELS.find((m) => m.id === modelId);
+  if (preset && typeof preset.imageOutputPriceUsd === 'number') {
+    return preset.imageOutputPriceUsd;
+  }
+  return modelId.toLowerCase().includes('pro') ? 0.067 : 0.039;
+}
 
 /**
  * Возвращает список моделей для конкретного провайдера (или все модели, если не передан).

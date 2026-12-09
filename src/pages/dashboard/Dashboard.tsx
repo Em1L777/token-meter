@@ -156,6 +156,11 @@ export const Dashboard: React.FC = () => {
               </div>
               <div className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
                 Gemini responses
+                {summary.totalGeneratedImages > 0
+                  ? ` · ${formatNumber(summary.totalGeneratedImages)} ${
+                      summary.totalGeneratedImages === 1 ? 'image' : 'images'
+                    }`
+                  : ''}
               </div>
             </div>
 
@@ -203,6 +208,11 @@ export const Dashboard: React.FC = () => {
                       </div>
                       <div className="mt-0.5 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                         {latestConversation.selectedModelId}
+                        {(latestConversation.totalGeneratedImages ?? 0) > 0
+                          ? ` · ${formatNumber(latestConversation.totalGeneratedImages ?? 0)} ${
+                              latestConversation.totalGeneratedImages === 1 ? 'image' : 'images'
+                            }`
+                          : ''}
                       </div>
                     </div>
                     <div className="shrink-0 font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">

@@ -98,4 +98,74 @@ describe('Stage 6: GeminiAdapter', () => {
     expect(snapshot.messages).toHaveLength(0);
     expect(snapshot.domHealth).toBe('degraded');
   });
+
+  it('парсит ответ ассистента только со сгенерированным изображением (без текста)', () => {
+    const doc = createDoc(`
+      <main>
+        <user-query>
+          <div class="query-text">Generate a futuristic city</div>
+        </user-query>
+        <model-response>
+          <generated-image>
+            <single-image>
+              <img src="https://lh3.googleusercontent.com/gg/generated-city" alt="Generated city" />
+            </single-image>
+          </generated-image>
+        </model-response>
+      </main>
+    `);
+
+    const snapshot = adapter.parseConversation(
+      doc,
+      new URL('https://gemini.google.com/app/img-only-123')
+    );
+
+    expect(snapshot.domHealth).toBe('ok');
+    expect(snapshot.messages).toHaveLength(2);
+    expect(snapshot.messages[1]).toEqual({
+      id: 'gemini-msg-1-assistant-img-1',
+      role: 'assistant',
+      text: '',
+      attachmentCount: 0,
+      generatedImageCount: 1,
+    });
+  });
+
+  it('учитывает текст и сгенерированные изображения, игнорируя иконки, аватары и SVG', () => {
+    const doc = createDoc(`
+      <main>
+        <model-response id="turn-a-mixed">
+          <img class="avatar" src="https://lh3.googleusercontent.com/avatar.png" width="32" height="32" alt="Gemini avatar" />
+          <svg aria-hidden="true" width="24" height="24"></svg>
+          <message-content>
+            <p>Here are two concepts:</p>
+          </message-content>
+          <div data-test-id="generated-image-1">
+            <img src="blob:https://gemini.google.com/img-1" width="1024" height="1024" />
+          </div>
+          <div class="response-container-content">
+            <img src="https://lh3.googleusercontent.com/gg/img-2" />
+          </div>
+          <div class="action-buttons">
+            <button><img src="https://gstatic.com/icon.png" width="20" height="20" alt="Download icon" /></button>
+            <img src="https://gstatic.com/sparkle.svg" aria-hidden="true" />
+          </div>
+        </model-response>
+      </main>
+    `);
+
+    const snapshot = adapter.parseConversation(
+      doc,
+      new URL('https://gemini.google.com/app/mixed-img-456')
+    );
+
+    expect(snapshot.messages).toHaveLength(1);
+    expect(snapshot.messages[0]).toEqual({
+      id: 'turn-a-mixed',
+      role: 'assistant',
+      text: 'Here are two concepts:',
+      attachmentCount: 0,
+      generatedImageCount: 2,
+    });
+  });
 });

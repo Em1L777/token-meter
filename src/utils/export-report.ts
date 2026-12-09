@@ -10,6 +10,7 @@ export interface ExportReportMessage {
   role: string;
   inputTokens: number;
   outputTokens: number;
+  generatedImages: number;
   estimatedCostUsd: number;
 }
 
@@ -26,6 +27,7 @@ export interface ExportReportSummary {
   totalMessages: number;
   totalInputTokens: number;
   totalOutputTokens: number;
+  totalGeneratedImages: number;
   totalEstimatedCostUsd: number;
 }
 
@@ -44,6 +46,7 @@ const CSV_HEADERS = [
   'messageId',
   'role',
   'tokens',
+  'generatedImages',
   'estimatedCostUsd',
   'updatedAt',
 ] as const;
@@ -105,6 +108,7 @@ export function buildExportReportJson(
   let totalMessages = 0;
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
+  let totalGeneratedImages = 0;
   let totalEstimatedCostUsd = 0;
 
   const exportedConversations: ExportReportConversation[] = geminiConversations.map(
@@ -116,19 +120,28 @@ export function buildExportReportJson(
           ? convMessages.length
           : (conv.userMessages || 0) + (conv.aiResponses || 0);
 
+      const convGeneratedImages =
+        typeof conv.totalGeneratedImages === 'number' &&
+        Number.isFinite(conv.totalGeneratedImages)
+          ? conv.totalGeneratedImages
+          : convMessages.reduce((sum, m) => sum + (m.generatedImageCount ?? 0), 0);
+
       totalMessages += convMsgCount;
       totalInputTokens += conv.inputTokens || 0;
       totalOutputTokens += conv.outputTokens || 0;
+      totalGeneratedImages += convGeneratedImages;
       totalEstimatedCostUsd += convertEurToUsd(conv.totalCostEur, rate);
 
       const messages: ExportReportMessage[] = convMessages.map((msg) => {
         const isUser = msg.role === 'user';
         const tokens = Number.isFinite(msg.tokenCount) ? msg.tokenCount : 0;
+        const generatedImages = !isUser ? (msg.generatedImageCount ?? 0) : 0;
         return {
           messageId: msg.id,
           role: msg.role,
           inputTokens: isUser ? tokens : 0,
           outputTokens: isUser ? 0 : tokens,
+          generatedImages,
           estimatedCostUsd: roundUsd(convertEurToUsd(msg.estimatedCostEur, rate)),
         };
       });
@@ -151,6 +164,7 @@ export function buildExportReportJson(
       totalMessages,
       totalInputTokens,
       totalOutputTokens,
+      totalGeneratedImages,
       totalEstimatedCostUsd: roundUsd(totalEstimatedCostUsd),
     },
     conversations: exportedConversations,
@@ -188,6 +202,9 @@ export function buildExportReportCsv(
           ? toIsoTimestamp(msg.timestamp, now)
           : updatedAtIso;
 
+        const generatedImages =
+          msg.role === 'assistant' ? (msg.generatedImageCount ?? 0) : 0;
+
         const row = [
           escapeCsvField(conv.conversationId),
           escapeCsvField(title),
@@ -196,6 +213,7 @@ export function buildExportReportCsv(
           escapeCsvField(msg.id),
           escapeCsvField(msg.role),
           escapeCsvField(Number.isFinite(msg.tokenCount) ? msg.tokenCount : 0),
+          escapeCsvField(generatedImages),
           escapeCsvField(costUsd),
           escapeCsvField(msgUpdatedAt),
         ].join(',');
@@ -209,6 +227,7 @@ export function buildExportReportCsv(
           ? conv.totalTokens
           : (conv.inputTokens || 0) + (conv.outputTokens || 0);
       const totalCostUsd = roundUsd(convertEurToUsd(conv.totalCostEur, rate));
+      const totalGeneratedImages = conv.totalGeneratedImages ?? 0;
 
       const row = [
         escapeCsvField(conv.conversationId),
@@ -218,6 +237,7 @@ export function buildExportReportCsv(
         escapeCsvField(`${conv.conversationId}:summary`),
         escapeCsvField('summary'),
         escapeCsvField(totalTokens),
+        escapeCsvField(totalGeneratedImages),
         escapeCsvField(totalCostUsd),
         escapeCsvField(updatedAtIso),
       ].join(',');

@@ -100,5 +100,64 @@ describe('Stage 8: Dashboard Usage Aggregator', () => {
     expect(summary.totalConversations).toBe(0);
     expect(summary.totalEstimatedCostEur).toBe(0);
     expect(summary.totalTokens).toBe(0);
+    expect(summary.totalGeneratedImages).toBe(0);
+  });
+
+  it('агрегирует totalGeneratedImages и безопасно проставляет 0 для старых записей', () => {
+    const now = new Date(2026, 10, 30, 15, 0, 0).getTime();
+    const conversations: StoredConversation[] = [
+      {
+        conversationId: 'gemini:old-no-img-field',
+        provider: 'Gemini',
+        title: 'Legacy Chat',
+        selectedModelId: 'gemini-2.5-flash',
+        inputTokens: 100,
+        outputTokens: 200,
+        totalTokens: 300,
+        userMessages: 1,
+        aiResponses: 1,
+        inputCostEur: 0.001,
+        outputCostEur: 0.002,
+        totalCostEur: 0.003,
+        createdAt: now,
+        updatedAt: now,
+        messages: [
+          { id: 'u1', role: 'user', tokenCount: 100, estimatedCostEur: 0.001, timestamp: now },
+          { id: 'a1', role: 'assistant', tokenCount: 200, estimatedCostEur: 0.002, timestamp: now },
+        ],
+      },
+      {
+        conversationId: 'gemini:img-chat',
+        provider: 'Gemini',
+        title: 'Image Chat',
+        selectedModelId: 'gemini-2.5-flash',
+        inputTokens: 20,
+        outputTokens: 2240,
+        totalTokens: 2260,
+        userMessages: 1,
+        aiResponses: 1,
+        totalGeneratedImages: 2,
+        inputCostEur: 0.001,
+        outputCostEur: 0.072,
+        totalCostEur: 0.073,
+        createdAt: now,
+        updatedAt: now,
+        messages: [
+          { id: 'u2', role: 'user', tokenCount: 20, estimatedCostEur: 0.001, timestamp: now },
+          {
+            id: 'a2',
+            role: 'assistant',
+            tokenCount: 2240,
+            generatedImageCount: 2,
+            estimatedCostEur: 0.072,
+            timestamp: now,
+          },
+        ],
+      },
+    ];
+
+    const summary = buildDashboardSummary(conversations, now);
+    expect(summary.totalGeneratedImages).toBe(2);
+    expect(summary.totalOutputTokens).toBe(2440);
   });
 });
